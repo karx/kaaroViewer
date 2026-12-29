@@ -23,20 +23,27 @@ export function placeNode(qid, parentQid = null) {
   let pos;
   if (!parentQid || !_positions.has(parentQid)) {
     // Root node: scatter slightly around origin so multiple roots spread out
-    pos = _jitter([0, 0, 0], 1.5);
+    pos = _jitter([0, 0, 0], 1.5, _seededRandom(qid));
   } else {
     const parentPos  = _positions.get(parentQid);
     const siblings   = graph.getNeighborQids(parentQid).length;
     const r          = 5 + siblings * 0.4;          // orbit radius grows with degree
-    pos = _sphereShell(parentPos, r);
+    pos = _sphereShell(parentPos, r, _seededRandom(qid));
   }
 
   _positions.set(qid, pos);
   return pos;
 }
 
-/** Run N iterations of force-directed relaxation, then stop. */
-export function runForceRelax(iterations = 80) {
+export function stopForceRelax() {
+  if (_rafId !== null) { cancelAnimationFrame(_rafId); _rafId = null; }
+}
+
+/**
+ * Run N iterations of force-directed relaxation, then stop.
+ * `instant` settles the graph in one go, so the camera can frame final positions.
+ */
+export function runForceRelax(iterations = 80, { instant = false } = {}) {
   if (_rafId !== null) cancelAnimationFrame(_rafId); // restart cleanly
 
   const nodes   = [..._positions.entries()];
@@ -45,7 +52,7 @@ export function runForceRelax(iterations = 80) {
   let remaining = iterations;
 
   function step() {
-    if (remaining-- <= 0) { _rafId = null; return; }
+    if (remaining-- <= 0) { _rafId = null; return false; }
 
     const deltas = new Map(nodes.map(([qid]) => [qid, [0, 0, 0]]));
 
@@ -81,11 +88,19 @@ export function runForceRelax(iterations = 80) {
       const p = _positions.get(qid);
       if (!p) continue;
       p[0] += d[0]; p[1] += d[1]; p[2] += d[2];
-      updateNodePosition(qid, p);
+      if (!instant) updateNodePosition(qid, p);
     }
+    if (instant) return true;
     syncEdgePositions();
 
     _rafId = requestAnimationFrame(step);
+  }
+
+  if (instant) {
+    while (step());
+    for (const [qid, p] of nodes) updateNodePosition(qid, p);
+    syncEdgePositions();
+    return;
   }
 
   _rafId = requestAnimationFrame(step);
@@ -103,17 +118,28 @@ export function clearLayout() {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function _jitter([x, y, z], amount) {
+/** Same id → same sequence, so a brief looks the same every time it is opened. */
+function _seededRandom(id) {
+  let h = 2166136261;
+  for (const ch of String(id)) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+function _jitter([x, y, z], amount, random) {
   return [
-    x + (Math.random() - 0.5) * amount,
-    y + (Math.random() - 0.5) * amount,
-    z + (Math.random() - 0.5) * amount,
+    x + (random() - 0.5) * amount,
+    y + (random() - 0.5) * amount,
+    z + (random() - 0.5) * amount,
   ];
 }
 
-function _sphereShell([cx, cy, cz], r) {
-  const theta = Math.random() * Math.PI * 2;
-  const phi   = Math.acos(2 * Math.random() - 1);
+function _sphereShell([cx, cy, cz], r, random) {
+  const theta = random() * Math.PI * 2;
+  const phi   = Math.acos(2 * random() - 1);
   return [
     cx + r * Math.sin(phi) * Math.cos(theta),
     cy + r * Math.sin(phi) * Math.sin(theta),

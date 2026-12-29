@@ -157,12 +157,12 @@ function _updatePaintHUD() {
   const camBtn   = document.getElementById('cam-lock-btn');
   if (paintBtn) {
     const strategy = getActiveStrategy();
-    paintBtn.textContent = `◆ PAINT [${strategy}]`;
+    paintBtn.innerHTML = `Paint <span class="hud-sub">${strategy}</span> <kbd>P</kbd>`;
     paintBtn.title = `Paint scene (P) — Shift+P to cycle strategy. Active: ${strategy}`;
   }
   if (camBtn) {
     const locked = isCameraLocked();
-    camBtn.textContent = locked ? '◎ CAM' : '○ CAM';
+    camBtn.innerHTML = `${locked ? 'Camera locked' : 'Lock camera'} <kbd>C</kbd>`;
     camBtn.setAttribute('aria-pressed', String(locked));
     camBtn.title = locked
       ? 'Camera locked — auto-movement disabled. C to unlock.'

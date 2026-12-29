@@ -9,13 +9,14 @@
  */
 
 import { log } from '../logger.mjs';
+import { toast } from './toast.mjs';
 import { renderSlides, showSlides, hideSlides, isSlidesVisible,
          notifySceneResult } from './slides.mjs';
 import { renderReport, showReport, hideReport, isReportVisible } from './report.mjs';
 import { rehydrateSlides, clearAllSlides } from './scene-painter.mjs';
 import { getCamera } from './scene.mjs';
 import { clearDim } from './nodes.mjs';
-import { getDocMeta } from '../pipeline/local-graph.mjs';
+import { getDocMeta, registerBrief } from '../pipeline/local-graph.mjs';
 import { getBriefMode, setBriefMode, getLastLoadedDocId } from './app-state.mjs';
 
 function _isBriefVisible() {
@@ -28,6 +29,7 @@ export function hideBrief() {
 }
 
 export function showBrief(meta) {
+  if (meta?.meta) meta = registerBrief(meta);   // straight from the explore pipeline
   if (getBriefMode() === 'reader') {
     hideSlides();
     renderReport(meta);
@@ -48,6 +50,7 @@ export function toggleReportMode() {
   const reportBtn = document.getElementById('report-btn');
   if (_isBriefVisible()) {
     hideBrief();
+    document.dispatchEvent(new CustomEvent('slides:closed'));
     reportBtn?.setAttribute('aria-expanded', 'false');
     log('SYSTEM', 'brief OFF');
   } else {
@@ -55,6 +58,7 @@ export function toggleReportMode() {
     const meta  = docId ? getDocMeta(docId) : null;
     if (!meta) {
       log('SYSTEM', 'no doc loaded — press L to open the library');
+      toast('No brief is open yet. Pick one from the library (L).');
       return;
     }
     showBrief(meta);

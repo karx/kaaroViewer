@@ -9,7 +9,7 @@
      yellow   #e8e000   key data
      cyan     #00cccc   selected / focused
      green    #00ff88   geographic
-     dim      #445544   inactive text
+     dim      #85937b   inactive text (≥ 4.5:1 on black)
      text     #ccccaa   primary text
 ──────────────────────────────────────────────────────────────────────────── */
 
@@ -48,9 +48,9 @@ html, body {
 }
 .breadcrumb::-webkit-scrollbar { display: none; }
 
-.bc-empty { font-size: 10px; color: #334422; letter-spacing: 0.08em; }
+.bc-empty { font-size: 10px; color: #7d8b74; letter-spacing: 0.08em; }
 .bc-item  {
-  font-size: 10px; color: #667755; cursor: pointer;
+  font-size: 10px; color: #9aaa8a; cursor: pointer;
   padding: 1px 5px 1px 6px; letter-spacing: 0.06em;
   border-left: 2px solid transparent;
   transition: color 0.1s;
@@ -58,10 +58,10 @@ html, body {
 }
 .bc-item:hover   { color: #ff6600; }
 .bc-current      { color: #ffaa00; font-weight: 700; }
-.bc-sep          { font-size: 9px; color: #2a2a10; }
+.bc-sep          { font-size: 10px; color: #77836e; }
 
 .log-toggle {
-  font-size: 12px; color: #2a2a10; cursor: pointer;
+  font-size: 12px; color: #77836e; cursor: pointer;
   padding: 1px 5px; flex-shrink: 0; letter-spacing: 0.06em;
   transition: color 0.1s;
 }
@@ -116,8 +116,8 @@ html, body {
 }
 .dp-header-actions { display: flex; gap: 4px; margin-left: auto; }
 .dp-key-btn {
-  font-family: inherit; font-size: 9px; font-weight: 700;
-  background: #0d0d00; border: 1px solid #2a2a00; color: #667755;
+  font-family: inherit; font-size: 10px; font-weight: 700;
+  background: #0d0d00; border: 1px solid #2a2a00; color: #9aaa8a;
   padding: 2px 6px; cursor: pointer; letter-spacing: 0.05em;
   transition: color 0.1s, border-color 0.1s;
 }
@@ -143,17 +143,17 @@ html, body {
 }
 .dp-row:hover { background: #0d0d00; }
 .dp-key {
-  font-size: 9px; font-weight: 700; color: #445544;
+  font-size: 10px; font-weight: 700; color: #85937b;
   min-width: 72px; flex-shrink: 0; letter-spacing: 0.02em;
 }
 .dp-val { font-size: 11px; color: #ccccaa; flex: 1; word-break: break-word; }
-.dp-val-desc  { color: #888877; font-size: 10px; line-height: 1.4; }
-.dp-val-dim   { color: #445544; }
+.dp-val-desc  { color: #a8a894; font-size: 10px; line-height: 1.4; }
+.dp-val-dim   { color: #85937b; }
 .dp-val-orange{ color: #ff6600; font-weight: 700; }
 
 .dp-section-hdr {
   padding: 6px 10px 4px;
-  font-size: 9px; font-weight: 700; color: #3a3a18;
+  font-size: 10px; font-weight: 700; color: #7d8b74;
   letter-spacing: 0.08em;
 }
 
@@ -172,13 +172,13 @@ html, body {
 .dp-conn:hover { background: #0d0d00; }
 .dp-conn-type  {
   grid-column: 1; grid-row: 1 / 3;
-  font-size: 9px; font-weight: 700; color: #ff6600;
+  font-size: 10px; font-weight: 700; color: #ff6600;
   align-self: center;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .dp-conn-rel   {
   grid-column: 2; grid-row: 1;
-  font-size: 9px; color: #445544; font-style: italic;
+  font-size: 10px; color: #85937b; font-style: italic;
 }
 .dp-conn-label {
   grid-column: 2; grid-row: 2;
@@ -188,12 +188,12 @@ html, body {
 
 .dp-empty-msg {
   padding: 12px 10px;
-  font-size: 10px; color: #2a2a10; line-height: 1.8; letter-spacing: 0.04em;
+  font-size: 10px; color: #77836e; line-height: 1.8; letter-spacing: 0.04em;
 }
 
 .dp-footer {
   padding: 8px 10px;
-  font-size: 8px; color: #2a2a10; letter-spacing: 0.08em;
+  font-size: 10px; color: #77836e; letter-spacing: 0.08em;
   border-top: 1px solid #1a1a00;
   text-align: center;
 }
@@ -224,14 +224,14 @@ html, body {
   transition: border-color 0.1s;
 }
 .input-bar input:focus       { border-color: #ff6600; }
-.input-bar input::placeholder{ color: #2a2a10; letter-spacing: 0.06em; }
+.input-bar input::placeholder{ color: #77836e; letter-spacing: 0.06em; }
 
 .input-bar button {
   background: #0d0d00;
   border: 1px solid #2a2a00;
-  color: #667755;
+  color: #9aaa8a;
   font-family: 'IBM Plex Mono', 'Courier New', monospace;
-  font-size: 9px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   padding: 5px 8px;
   cursor: pointer; flex-shrink: 0; letter-spacing: 0.06em;
   transition: color 0.1s, border-color 0.1s;
@@ -253,13 +253,13 @@ html, body {
   flex-shrink: 0; overflow: hidden;
 }
 .fnk {
-  font-size: 8px; color: #334422; letter-spacing: 0.04em;
+  font-size: 10px; color: #7d8b74; letter-spacing: 0.04em;
   padding: 0 8px; border-right: 1px solid #1a1a00; white-space: nowrap;
   line-height: 18px;
 }
 .fnk em        { font-style: normal; color: #ff6600; }
 .fnk-right     { margin-left: auto; border-right: none; }
-.fnk-ctx       { color: #445544; }
+.fnk-ctx       { color: #85937b; }
 .fnk-ctx em    { color: #ffaa00; }
 .fnk-selected  { color: #ffaa00; font-weight: 700; letter-spacing: 0.04em; }
 .fnk-active    { color: #ff6600; font-weight: 700; }
@@ -267,7 +267,7 @@ html, body {
 
 /* ── Library drawer ─────────────────────────────────────────────────────── */
 .library-wrap {
-  position: fixed; bottom: 54px; left: 0;
+  position: fixed; bottom: var(--hud-h, 54px); left: 0;
   width: 360px;
   background: #080800;
   border: 1px solid #1e1e00;
@@ -284,11 +284,11 @@ html, body {
   display: flex; justify-content: space-between; align-items: center;
   padding: 7px 12px;
   border-bottom: 1px solid #1e1e00;
-  font-size: 9px; font-weight: 700; color: #00ff88; letter-spacing: 0.12em;
+  font-size: 10px; font-weight: 700; color: #00ff88; letter-spacing: 0.12em;
   flex-shrink: 0;
 }
 .library-header button {
-  background: none; border: none; color: #334433; cursor: pointer; font-family: inherit; font-size: 10px;
+  background: none; border: none; color: #7d8b74; cursor: pointer; font-family: inherit; font-size: 10px;
 }
 
 .library-drawer { overflow-y: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: #1e1e00 transparent; }
@@ -299,20 +299,20 @@ html, body {
 }
 .lib-meta { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lib-title  { font-size: 11px; color: #ccccaa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lib-domain { font-size: 9px; color: #445544; letter-spacing: 0.06em; }
-.lib-year   { font-size: 9px; color: #334433; }
+.lib-domain { font-size: 10px; color: #85937b; letter-spacing: 0.06em; }
+.lib-year   { font-size: 10px; color: #7d8b74; }
 .lib-load {
-  font-family: inherit; font-size: 9px; font-weight: 700;
+  font-family: inherit; font-size: 10px; font-weight: 700;
   background: #0a1a0a; border: 1px solid #00ff88; color: #00ff88;
   padding: 4px 8px; cursor: pointer; letter-spacing: 0.04em; flex-shrink: 0;
   transition: background 0.1s;
 }
 .lib-load:hover   { background: #001a00; }
-.lib-load:disabled{ color: #334433; border-color: #1e1e00; cursor: wait; }
+.lib-load:disabled{ color: #7d8b74; border-color: #1e1e00; cursor: wait; }
 
 /* ── Sessions drawer ─────────────────────────────────────────────────────── */
 .sessions-wrap {
-  position: fixed; bottom: 54px; right: 0;
+  position: fixed; bottom: var(--hud-h, 54px); right: 0;
   width: 300px;
   background: #080800;
   border: 1px solid #1e1e00;
@@ -329,10 +329,10 @@ html, body {
   display: flex; justify-content: space-between; align-items: center;
   padding: 7px 12px;
   border-bottom: 1px solid #1e1e00;
-  font-size: 9px; font-weight: 700; color: #445544; letter-spacing: 0.1em;
+  font-size: 10px; font-weight: 700; color: #85937b; letter-spacing: 0.1em;
 }
 .sessions-header button {
-  background: none; border: none; color: #445544; cursor: pointer;
+  background: none; border: none; color: #85937b; cursor: pointer;
   font-family: inherit; font-size: 10px;
 }
 .sessions-header button:hover { color: #ff4444; }
@@ -342,7 +342,7 @@ html, body {
   scrollbar-width: thin; scrollbar-color: #1e1e00 transparent;
 }
 
-.sd-empty { font-size: 10px; color: #667755; padding: 10px; letter-spacing: 0.06em; }
+.sd-empty { font-size: 10px; color: #9aaa8a; padding: 10px; letter-spacing: 0.06em; }
 
 .sd-item {
   display: flex; align-items: center; gap: 6px;
@@ -353,22 +353,22 @@ html, body {
 .sd-item:hover { background: #0e0e00; border-color: #2a2a00; }
 .sd-name  { flex: 1; font-size: 10px; color: #ccccaa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-meta  { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
-.sd-date  { font-size: 9px; color: #667755; }
-.sd-count { font-size: 9px; color: #667755; }
-.sd-has-brief { font-size: 8px; color: #44aa66; letter-spacing: 0.04em; }
+.sd-date  { font-size: 10px; color: #9aaa8a; }
+.sd-count { font-size: 10px; color: #9aaa8a; }
+.sd-has-brief { font-size: 10px; color: #44aa66; letter-spacing: 0.04em; }
 .sd-load  {
-  font-family: inherit; font-size: 9px; font-weight: 700;
+  font-family: inherit; font-size: 10px; font-weight: 700;
   background: #0d0d00; border: 1px solid #2a2a00; color: #ff6600;
   padding: 3px 8px; cursor: pointer; letter-spacing: 0.04em; flex-shrink: 0;
   transition: background 0.1s, color 0.1s;
 }
 .sd-load:hover { background: #ff6600; color: #000; }
-.sd-del   { background: none; border: none; color: #445544; cursor: pointer; font-size: 11px; flex-shrink: 0; padding: 2px 4px; }
+.sd-del   { background: none; border: none; color: #85937b; cursor: pointer; font-size: 11px; flex-shrink: 0; padding: 2px 4px; }
 .sd-del:hover { color: #ff4444; }
 
 /* ── Debug log ───────────────────────────────────────────────────────────── */
 .log-bar {
-  position: fixed; bottom: 54px; left: 0; right: 0;
+  position: fixed; bottom: var(--hud-h, 54px); left: 0; right: 0;
   background: #040400; border-top: 1px solid #1e1e00;
   max-height: 100px; overflow: hidden; z-index: 50;
   transition: max-height 0.18s;
@@ -382,7 +382,7 @@ html, body {
 
 .log-inner .log-string {
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 1px 6px; font-size: 9px; white-space: nowrap;
+  padding: 1px 6px; font-size: 10px; white-space: nowrap;
   border: 1px solid #1a1a00; background: #080800;
   letter-spacing: 0.04em; cursor: default; flex-shrink: 0;
 }
@@ -390,15 +390,15 @@ html, body {
 .log-inner .log-entry:hover { border-color: #ff6600; }
 
 .log-type-badge {
-  font-size: 7px; font-weight: 700; padding: 1px 3px;
+  font-size: 10px; font-weight: 700; padding: 1px 3px;
   letter-spacing: 0.06em; text-transform: uppercase;
 }
-.log-label-text { font-size: 9px; color: #888877; }
+.log-label-text { font-size: 10px; color: #a8a894; }
 
 .log-payload-panel {
   position: absolute; top: calc(100% + 2px); left: 0; z-index: 999;
   padding: 8px 10px; background: #080800; color: #ff6600;
-  border: 1px solid #2a2a00; font-size: 9px; white-space: pre;
+  border: 1px solid #2a2a00; font-size: 10px; white-space: pre;
   max-height: 220px; min-width: 260px; overflow: auto;
   cursor: text; letter-spacing: 0.04em;
 }
@@ -422,22 +422,22 @@ html, body {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tt-tier {
-  font-size: 7px; font-weight: 700; color: #555533;
+  font-size: 10px; font-weight: 700; color: #858a6a;
   letter-spacing: 0.12em; flex-shrink: 0;
 }
 .tt-type {
-  font-size: 8px; color: #ff6600; letter-spacing: 0.1em;
+  font-size: 10px; color: #ff6600; letter-spacing: 0.1em;
   font-weight: 700; margin-bottom: 3px; display: block;
 }
 .tt-desc {
-  font-size: 9px; color: #778866; line-height: 1.5;
+  font-size: 10px; color: #9aaa8a; line-height: 1.5;
   margin: 3px 0 0; max-width: 240px;
 }
 .tt-metric {
   display: flex; gap: 6px; align-items: baseline;
   margin-top: 4px; border-top: 1px solid #1a1a00; padding-top: 3px;
 }
-.tt-metric em  { font-size: 8px; color: #555533; font-style: normal; letter-spacing: 0.08em; }
+.tt-metric em  { font-size: 10px; color: #858a6a; font-style: normal; letter-spacing: 0.08em; }
 .tt-metric span { font-size: 10px; font-weight: 700; color: #ffee88; }
 
 /* ── Source toggles ─────────────────────────────────────────────────────── */
@@ -448,12 +448,12 @@ html, body {
 .src-toggle {
   display: flex; align-items: center; gap: 3px;
   font-family: 'IBM Plex Mono', 'Courier New', monospace;
-  font-size: 8px; font-weight: 700;
-  background: #0a0a00; border: 1px solid #1a1a00; color: #2a2a10;
+  font-size: 10px; font-weight: 700;
+  background: #0a0a00; border: 1px solid #1a1a00; color: #77836e;
   padding: 3px 6px; cursor: pointer; letter-spacing: 0.06em;
   transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
-.src-toggle:hover  { color: #667755; border-color: #334433; }
+.src-toggle:hover  { color: #9aaa8a; border-color: #334433; }
 .src-toggle.src-on {
   color: #ff6600; border-color: #ff6600; background: #1a0800;
 }
@@ -462,7 +462,7 @@ html, body {
 
 /* Source badge on detail panel */
 .dp-source-badge {
-  font-size: 8px; font-weight: 700; letter-spacing: 0.08em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
   padding: 1px 5px; border: 1px solid; display: inline-flex; align-items: center; gap: 3px;
 }
 .dp-source-badge[data-src="liquipedia"] { color: #00ddff; border-color: #00556a; }
@@ -536,7 +536,7 @@ html, body {
 /* ── Report: common ──────────────────────────────────────────────────────── */
 
 .rp-sechdr {
-  font-size: 8px; font-weight: 700; color: #2a2a10;
+  font-size: 10px; font-weight: 700; color: #77836e;
   letter-spacing: 0.12em; margin: 0 0 14px;
   padding-bottom: 6px;
   border-bottom: 1px solid #1e1e00;
@@ -544,7 +544,7 @@ html, body {
 
 .rp-pill {
   display: inline-flex; align-items: center;
-  font-size: 9px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   color: #ccccaa; letter-spacing: 0.06em;
   border: 1px solid #445544;
   padding: 2px 7px; cursor: pointer;
@@ -569,14 +569,14 @@ html, body {
   margin-bottom: 12px; flex-wrap: wrap;
 }
 
-.rp-domain  { font-size: 9px; font-weight: 700; color: #ff6600; letter-spacing: 0.14em; text-transform: uppercase; }
-.rp-sep     { font-size: 9px; color: #2a2a10; }
-.rp-year    { font-size: 9px; color: #445544; letter-spacing: 0.08em; }
+.rp-domain  { font-size: 10px; font-weight: 700; color: #ff6600; letter-spacing: 0.14em; text-transform: uppercase; }
+.rp-sep     { font-size: 10px; color: #77836e; }
+.rp-year    { font-size: 10px; color: #85937b; letter-spacing: 0.08em; }
 
 .rp-tone {
-  font-size: 8px; font-weight: 700; letter-spacing: 0.12em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
   padding: 1px 6px; border: 1px solid #2a2a10;
-  color: #445544; margin-left: auto;
+  color: #85937b; margin-left: auto;
 }
 .rp-tone-analytical   { border-color: #0044aa; color: #4488ff; }
 .rp-tone-investigative{ border-color: #aa4400; color: #ff8833; }
@@ -591,15 +591,15 @@ html, body {
 }
 
 .rp-subtitle {
-  font-size: 13px; color: #888877; line-height: 1.5;
+  font-size: 13px; color: #a8a894; line-height: 1.5;
   margin-bottom: 12px; letter-spacing: 0.02em;
 }
 
 .rp-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .rp-tag {
-  font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
-  color: #445544; border: 1px solid #1e1e00;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  color: #85937b; border: 1px solid #1e1e00;
   padding: 2px 6px; text-transform: uppercase;
 }
 
@@ -631,7 +631,7 @@ html, body {
 }
 
 .rp-stat-lbl {
-  font-size: 8px; color: #445544; letter-spacing: 0.12em;
+  font-size: 10px; color: #85937b; letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -644,7 +644,7 @@ html, body {
 }
 
 .rp-actor-lbl {
-  font-size: 8px; font-weight: 700; color: #445544;
+  font-size: 10px; font-weight: 700; color: #85937b;
   letter-spacing: 0.12em; text-transform: uppercase;
   flex-shrink: 0;
 }
@@ -656,7 +656,7 @@ html, body {
 }
 
 .rp-theme {
-  font-size: 9px; color: #667755; letter-spacing: 0.08em;
+  font-size: 10px; color: #9aaa8a; letter-spacing: 0.08em;
   border: 1px solid #1e1e00; padding: 2px 8px;
   background: #080800;
 }
@@ -709,7 +709,7 @@ html, body {
 }
 
 .rp-beat-num {
-  font-size: 10px; font-weight: 700; color: #2a2a10;
+  font-size: 10px; font-weight: 700; color: #77836e;
   letter-spacing: 0.06em; flex-shrink: 0;
 }
 
@@ -719,11 +719,11 @@ html, body {
 }
 
 .rp-beat-tension-tag {
-  font-size: 7px; font-weight: 700; letter-spacing: 0.14em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
   padding: 1px 5px; flex-shrink: 0;
 }
 
-.rp-tension-low    .rp-beat-tension-tag { color: #334433; border: 1px solid #1a2a1a; }
+.rp-tension-low    .rp-beat-tension-tag { color: #7d8b74; border: 1px solid #1a2a1a; }
 .rp-tension-medium .rp-beat-tension-tag { color: #cc8800; border: 1px solid #443300; }
 .rp-tension-high   .rp-beat-tension-tag { color: #ff4400; border: 1px solid #551100; }
 .rp-tension-climax .rp-beat-tension-tag { color: #ff0044; border: 1px solid #550022; }
@@ -734,11 +734,11 @@ html, body {
   padding: 2px 0;
 }
 .rp-ebadge:hover .rp-ebadge-lbl { color: #ff6600; }
-.rp-ebadge-type  { font-size: 8px; font-weight: 700; letter-spacing: 0.1em; }
+.rp-ebadge-type  { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; }
 .rp-ebadge-lbl   { font-size: 11px; color: #ccccaa; letter-spacing: 0.04em; transition: color 0.1s; }
 
 .rp-beat-narration {
-  font-size: 11px; line-height: 1.7; color: #888877;
+  font-size: 11px; line-height: 1.7; color: #a8a894;
   max-width: 72ch; margin-bottom: 8px;
 }
 
@@ -747,7 +747,7 @@ html, body {
 }
 
 .rp-related-lbl {
-  font-size: 8px; font-weight: 700; color: #2a2a10;
+  font-size: 10px; font-weight: 700; color: #77836e;
   letter-spacing: 0.1em; flex-shrink: 0;
 }
 
@@ -757,7 +757,7 @@ html, body {
 
 .rp-diagram-toggle {
   background: none; border: 1px solid #2a2a10; color: #444433;
-  font-size: 8px; font-weight: 700; letter-spacing: 0.12em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
   padding: 2px 8px; cursor: pointer; transition: color 0.15s, border-color 0.15s;
 }
 .rp-diagram-toggle:hover { color: #00ff88; border-color: #00ff88; }
@@ -815,21 +815,21 @@ html, body {
 .rp-ins-opportunity .rp-ins-icon { color: #ffee00; }
 
 .rp-ins-type {
-  font-size: 8px; font-weight: 700; color: #445544;
+  font-size: 10px; font-weight: 700; color: #85937b;
   letter-spacing: 0.12em;
 }
 
 .rp-ins-sbar {
-  font-size: 9px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-family: 'IBM Plex Mono', monospace;
   letter-spacing: 0.05em; margin-left: auto;
 }
 
 .rp-sev-high   .rp-ins-sbar { color: #ff4400; }
 .rp-sev-medium .rp-ins-sbar { color: #cc8800; }
-.rp-sev-low    .rp-ins-sbar { color: #334433; }
+.rp-sev-low    .rp-ins-sbar { color: #7d8b74; }
 
 .rp-ins-sevlbl {
-  font-size: 7px; font-weight: 700; color: #2a2a10;
+  font-size: 10px; font-weight: 700; color: #77836e;
   letter-spacing: 0.12em;
 }
 
@@ -845,7 +845,7 @@ html, body {
 }
 
 .rp-ins-body {
-  font-size: 10px; line-height: 1.7; color: #778866;
+  font-size: 10px; line-height: 1.7; color: #9aaa8a;
   margin-bottom: 8px; max-width: 60ch;
 }
 
@@ -860,7 +860,7 @@ html, body {
 .rp-spot-grp { margin-bottom: 20px; }
 
 .rp-spot-grp-lbl {
-  font-size: 8px; font-weight: 700; color: #445544;
+  font-size: 10px; font-weight: 700; color: #85937b;
   letter-spacing: 0.14em; margin-bottom: 8px;
   padding-bottom: 4px; border-bottom: 1px solid #1e1e00;
 }
@@ -891,11 +891,11 @@ html, body {
 }
 
 .rp-ec-type {
-  font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
 }
 
 .rp-ec-tier {
-  font-size: 7px; color: #2a2a10; letter-spacing: 0.12em;
+  font-size: 10px; color: #77836e; letter-spacing: 0.12em;
 }
 
 .rp-ec-label {
@@ -906,7 +906,7 @@ html, body {
 }
 
 .rp-ec-desc {
-  font-size: 9px; line-height: 1.6; color: #667755;
+  font-size: 10px; line-height: 1.6; color: #9aaa8a;
   margin-bottom: 8px; max-width: 36ch;
 }
 
@@ -920,7 +920,7 @@ html, body {
 }
 
 .rp-ec-k {
-  font-size: 8px; color: #2a2a10; letter-spacing: 0.08em;
+  font-size: 10px; color: #77836e; letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -931,8 +931,8 @@ html, body {
 .rp-ec-goto {
   display: block; width: 100%; margin-top: 10px;
   font-family: 'IBM Plex Mono', 'Courier New', monospace;
-  font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
-  background: #0a0a00; border: 1px solid #2a2a10; color: #445544;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  background: #0a0a00; border: 1px solid #2a2a10; color: #85937b;
   padding: 5px 8px; cursor: pointer; text-align: center;
   transition: color 0.1s, border-color 0.1s, background 0.1s;
 }
@@ -973,7 +973,7 @@ html, body {
 }
 
 .rp-cl-desc {
-  font-size: 9px; line-height: 1.6; color: #667755;
+  font-size: 10px; line-height: 1.6; color: #9aaa8a;
   margin-bottom: 8px;
 }
 
@@ -982,7 +982,7 @@ html, body {
 }
 
 .rp-cl-node {
-  font-size: 8px; color: #667755; letter-spacing: 0.06em;
+  font-size: 10px; color: #9aaa8a; letter-spacing: 0.06em;
   border: 1px solid #1a1a00; padding: 1px 5px;
   cursor: pointer; transition: color 0.1s, border-color 0.1s;
 }
@@ -1006,7 +1006,7 @@ html, body {
 }
 .rp-kpi-str { font-size: 12px; color: #00cccc; }
 .rp-kpi-lbl {
-  font-size: 7px; font-weight: 700; color: #2a2a10;
+  font-size: 10px; font-weight: 700; color: #77836e;
   letter-spacing: 0.14em; text-transform: uppercase;
 }
 
@@ -1026,7 +1026,7 @@ html, body {
 .rp-arc-pt:hover { r: 7; }
 .rp-svg-lbl {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 7px; fill: #2a2a10;
+  font-size: 10px; fill: #2a2a10;
 }
 
 /* ── Report: analytics panel ─────────────────────────────────────────────── */
@@ -1041,7 +1041,7 @@ html, body {
   background: #030300; border: 1px solid #1a1a00; padding: 12px 14px;
 }
 .rp-chart-title {
-  font-size: 7px; font-weight: 700; color: #2a2a10;
+  font-size: 10px; font-weight: 700; color: #77836e;
   letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 10px;
 }
 
@@ -1053,7 +1053,7 @@ html, body {
 }
 .rp-cbar-row:hover .rp-cbar-lbl { color: #ff6600; }
 .rp-cbar-lbl {
-  font-size: 8px; color: #888877; letter-spacing: 0.04em;
+  font-size: 10px; color: #a8a894; letter-spacing: 0.04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-align: right; transition: color 0.1s;
 }
@@ -1065,7 +1065,7 @@ html, body {
   transition: width 0.4s ease;
 }
 .rp-cbar-val {
-  font-size: 8px; font-weight: 700; color: #445544;
+  font-size: 10px; font-weight: 700; color: #85937b;
   letter-spacing: 0.04em; text-align: right;
 }
 
@@ -1081,7 +1081,7 @@ html, body {
 }
 .rp-sent-seg:hover { opacity: 1; }
 .rp-sent-lbl {
-  font-size: 7px; font-weight: 700; color: #000000;
+  font-size: 10px; font-weight: 700; color: #000000;
   letter-spacing: 0.06em; white-space: nowrap; overflow: hidden;
 }
 .rp-sent-legend {
@@ -1089,7 +1089,7 @@ html, body {
 }
 .rp-sent-legend-item {
   display: flex; align-items: center; gap: 4px;
-  font-size: 7px; color: #445544; letter-spacing: 0.08em;
+  font-size: 10px; color: #85937b; letter-spacing: 0.08em;
 }
 .rp-sent-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 
@@ -1105,8 +1105,8 @@ html, body {
 
 .rp-beat-frame-btn {
   margin-left: auto;
-  font-family: 'IBM Plex Mono', monospace; font-size: 7px; font-weight: 700;
-  letter-spacing: 0.1em; color: #334433; background: none;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #7d8b74; background: none;
   border: 1px solid #1a2a1a; padding: 2px 6px; cursor: pointer;
   transition: color 0.1s, border-color 0.1s;
 }
@@ -1121,8 +1121,8 @@ html, body {
 .rp-cl-pct-fill { height: 100%; opacity: 0.6; }
 .rp-cl-focus-btn {
   display: block; width: 100%; margin-top: 8px;
-  font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 700;
-  letter-spacing: 0.1em; color: #334433; background: none;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #7d8b74; background: none;
   border: 1px solid #1a2a1a; padding: 5px; cursor: pointer;
   text-align: center; transition: color 0.1s, border-color 0.1s, background 0.1s;
 }
@@ -1134,8 +1134,8 @@ html, body {
   margin-bottom: 14px;
 }
 .rp-ins-filter {
-  font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 700;
-  letter-spacing: 0.1em; color: #445544; background: none;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #85937b; background: none;
   border: 1px solid #1a2a1a; padding: 4px 8px; cursor: pointer;
   transition: color 0.1s, border-color 0.1s, background 0.1s;
 }
@@ -1156,8 +1156,8 @@ html, body {
   padding: 4px 8px 4px 6px;
   background: #050500; border: 1px solid #1e1e00;
   cursor: pointer; font-family: 'IBM Plex Mono', monospace;
-  font-size: 8px; font-weight: 700; letter-spacing: 0.08em;
-  color: #667755; transition: color 0.1s, border-color 0.1s, background 0.1s;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  color: #9aaa8a; transition: color 0.1s, border-color 0.1s, background 0.1s;
 }
 .cl-pill:hover { color: #ccccaa; border-color: #334433; background: #0a0a00; }
 .cl-pill.cl-pill-active {
@@ -1168,9 +1168,9 @@ html, body {
   background: var(--cl-col);
 }
 .cl-pill.cl-pill-active .cl-pill-dot { border: 1px solid var(--cl-col); }
-.cl-pill-lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.cl-pill-lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; text-align: left; }
 .cl-pill-key {
-  font-size: 7px; color: #334433; border: 1px solid #1e1e00;
+  font-size: 10px; color: #7d8b74; border: 1px solid #1e1e00;
   padding: 1px 3px; line-height: 1; flex-shrink: 0;
 }
 
@@ -1180,8 +1180,8 @@ html, body {
   display: flex; gap: 4px; pointer-events: all;
 }
 .overlay-btn {
-  font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 700;
-  letter-spacing: 0.1em; color: #334433; background: #050500;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #7d8b74; background: #050500;
   border: 1px solid #1e1e00; padding: 4px 8px; cursor: pointer;
   transition: color 0.1s, border-color 0.1s, background 0.1s;
 }
@@ -1198,21 +1198,21 @@ html, body {
 }
 .stats-strip.hidden { display: none; }
 .ss-title {
-  font-size: 8px; font-weight: 700; color: #ff6600; letter-spacing: 0.1em;
+  font-size: 10px; font-weight: 700; color: #ff6600; letter-spacing: 0.1em;
   white-space: nowrap; margin-right: 10px; flex-shrink: 0;
   text-transform: uppercase;
 }
-.ss-sep { color: #1e1e00; padding: 0 8px; flex-shrink: 0; }
+.ss-sep { color: #6f7a66; padding: 0 8px; flex-shrink: 0; }
 .ss-stat { display: flex; align-items: baseline; gap: 4px; flex-shrink: 0; }
 .ss-val { font-size: 10px; font-weight: 700; color: #e8e000; letter-spacing: 0.04em; }
-.ss-lbl { font-size: 7px; color: #445544; letter-spacing: 0.08em; text-transform: uppercase; }
+.ss-lbl { font-size: 10px; color: #85937b; letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* ── Library: tag bar (IA-02) ────────────────────────────────────────────── */
 .lib-tag-bar-wrap { padding: 6px 12px 0; border-bottom: 1px solid #1e1e00; }
 .lib-tag-bar { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 6px; }
 .lib-tag {
-  font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 700;
-  letter-spacing: 0.1em; color: #445544; background: none;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #85937b; background: none;
   border: 1px solid #1e1e00; padding: 3px 7px; cursor: pointer;
   transition: color 0.1s, border-color 0.1s;
 }
@@ -1221,18 +1221,18 @@ html, body {
 
 /* ── Library: upgraded item rows (C-14) ──────────────────────────────────── */
 .lib-meta-row { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
-.lib-counts { font-size: 8px; color: #334433; letter-spacing: 0.06em; }
-.lib-spine  { font-size: 8px; color: #445544; letter-spacing: 0.06em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-counts { font-size: 10px; color: #7d8b74; letter-spacing: 0.06em; }
+.lib-spine  { font-size: 10px; color: #85937b; letter-spacing: 0.06em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lib-item-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
 .lib-item-tag {
-  font-size: 7px; color: #334433; border: 1px solid #1a1a00;
+  font-size: 10px; color: #7d8b74; border: 1px solid #1a1a00;
   padding: 1px 5px; letter-spacing: 0.06em;
 }
 
 /* ── Detail panel: cross-document entity linking (IA-01) ────────────────── */
 .dp-val-crossdoc { display: flex; flex-wrap: wrap; gap: 4px; }
 .dp-crossdoc-pill {
-  font-size: 8px; font-weight: 700; letter-spacing: 0.06em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
   padding: 2px 7px; cursor: pointer;
   color: #00cccc; border: 1px solid #00cccc44; background: #001a1a;
   transition: color 0.1s, background 0.1s, border-color 0.1s;
@@ -1261,7 +1261,7 @@ html, body {
 .rp-bs-high   { background: #5c1800; }
 .rp-bs-climax { background: #8b0020; }
 .rp-bs-num {
-  font-size: 7px; font-weight: 700; letter-spacing: 0.06em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
   color: #ccccaa88; pointer-events: none; user-select: none;
 }
 .rp-beat-active { outline: 1px solid #ff6600; }
@@ -1269,8 +1269,8 @@ html, body {
 /* ── Report: insight focus button ───────────────────────────────────────── */
 .rp-ins-focus-btn {
   display: block; width: 100%; margin-top: 8px;
-  font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 700;
-  letter-spacing: 0.1em; color: #334433; background: none;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #7d8b74; background: none;
   border: 1px solid #1a2a1a; padding: 5px; cursor: pointer;
   text-align: center; transition: color 0.1s, border-color 0.1s, background 0.1s;
 }
@@ -1279,8 +1279,8 @@ html, body {
 /* ── Library: preview card ───────────────────────────────────────────────── */
 .lib-item { cursor: default; }
 .lib-preview-btn {
-  font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 700;
-  letter-spacing: 0.1em; color: #445544; background: none;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #85937b; background: none;
   border: 1px solid #1e1e00; padding: 3px 8px; cursor: pointer;
   flex-shrink: 0; white-space: nowrap;
   transition: color 0.1s, border-color 0.1s;
@@ -1289,7 +1289,7 @@ html, body {
 .lib-item-expanded .lib-preview-btn { color: #ff6600; border-color: #ff6600; }
 .lib-link-btn {
   font-size: 12px; background: none; border: none; cursor: pointer;
-  color: #445544; padding: 3px 4px; flex-shrink: 0;
+  color: #85937b; padding: 3px 4px; flex-shrink: 0;
   opacity: 0.5; transition: opacity 0.1s;
 }
 .lib-link-btn:hover { opacity: 1; }
@@ -1298,9 +1298,9 @@ html, body {
   border-top: 1px solid #1e1e00;
   margin-top: 8px;
 }
-.lib-pv-loading { font-size: 9px; color: #334433; letter-spacing: 0.1em; }
+.lib-pv-loading { font-size: 10px; color: #7d8b74; letter-spacing: 0.1em; }
 .lib-pv-summary {
-  font-size: 9px; color: #ccccaa; line-height: 1.55;
+  font-size: 10px; color: #ccccaa; line-height: 1.55;
   margin-bottom: 10px; opacity: 0.85;
 }
 .lib-pv-stats {
@@ -1308,20 +1308,20 @@ html, body {
 }
 .lib-pv-stat { display: flex; flex-direction: column; gap: 1px; }
 .lib-pv-val { font-size: 11px; font-weight: 700; color: #e8e000; letter-spacing: 0.04em; }
-.lib-pv-lbl { font-size: 7px; color: #445544; letter-spacing: 0.1em; text-transform: uppercase; }
+.lib-pv-lbl { font-size: 10px; color: #85937b; letter-spacing: 0.1em; text-transform: uppercase; }
 .lib-pv-counts {
-  font-size: 8px; color: #334433; letter-spacing: 0.08em; margin-bottom: 8px;
+  font-size: 10px; color: #7d8b74; letter-spacing: 0.08em; margin-bottom: 8px;
 }
 .lib-pv-actors { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
 .lib-pv-actor {
-  font-size: 8px; font-weight: 700; letter-spacing: 0.08em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
   padding: 2px 7px; border-radius: 1px;
 }
 .lib-pv-pro { color: #00ff88; border: 1px solid #00ff8844; background: #001a09; }
 .lib-pv-ant { color: #ff4444; border: 1px solid #ff444433; background: #1a0000; }
 .lib-pv-load {
   display: block; width: 100%; margin-top: 4px;
-  font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
   letter-spacing: 0.12em; color: #ff6600; background: #110900;
   border: 1px solid #ff6600; padding: 7px; cursor: pointer;
   text-align: center; transition: background 0.1s, color 0.1s;
@@ -1330,8 +1330,8 @@ html, body {
 
 /* ── Library: eval button ────────────────────────────────────────────────── */
 .lib-eval-btn {
-  font-family: 'IBM Plex Mono', monospace; font-size: 8px; font-weight: 700;
-  letter-spacing: 0.1em; color: #445544; background: none;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: #85937b; background: none;
   border: 1px solid #1e1e00; padding: 3px 7px; cursor: pointer;
   flex-shrink: 0; white-space: nowrap;
   transition: color 0.1s, border-color 0.1s;
@@ -1360,15 +1360,15 @@ html, body {
   flex-shrink: 0;
 }
 .eval-header-label {
-  font-size: 9px; font-weight: 700; color: #e8e000; letter-spacing: 0.14em;
+  font-size: 10px; font-weight: 700; color: #e8e000; letter-spacing: 0.14em;
   flex-shrink: 0;
 }
 .eval-doc-title {
-  font-size: 9px; color: #ccccaa; letter-spacing: 0.04em;
+  font-size: 10px; color: #ccccaa; letter-spacing: 0.04em;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
 }
 .eval-close {
-  background: none; border: none; color: #334433; cursor: pointer;
+  background: none; border: none; color: #7d8b74; cursor: pointer;
   font-family: inherit; font-size: 11px; padding: 0 2px; flex-shrink: 0;
 }
 .eval-close:hover { color: #ff6600; }
@@ -1382,14 +1382,14 @@ html, body {
 .eval-field-stars { flex-direction: row; align-items: center; gap: 12px; }
 
 .eval-label {
-  font-size: 8px; font-weight: 700; color: #445544;
+  font-size: 10px; font-weight: 700; color: #85937b;
   letter-spacing: 0.1em; text-transform: uppercase;
 }
 
 .eval-stars { display: flex; gap: 4px; }
 .eval-star {
   background: none; border: none; cursor: pointer;
-  font-size: 16px; color: #1e1e00; padding: 0;
+  font-size: 16px; color: #6f7a66; padding: 0;
   transition: color 0.1s; line-height: 1;
 }
 .eval-star:hover,
@@ -1397,21 +1397,21 @@ html, body {
 .eval-star.eval-star-on    { color: #e8e000; }
 
 .eval-textarea {
-  font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px;
   color: #ccccaa; background: #0a0a00;
   border: 1px solid #1e1e00; padding: 6px 8px;
   resize: vertical; outline: none; line-height: 1.55;
 }
 .eval-textarea:focus { border-color: #334433; }
-.eval-textarea::placeholder { color: #334433; }
+.eval-textarea::placeholder { color: #7d8b74; }
 
 .eval-footer {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 12px; border-top: 1px solid #1e1e00; flex-shrink: 0; gap: 10px;
 }
-.eval-hint { font-size: 8px; color: #334433; letter-spacing: 0.06em; }
+.eval-hint { font-size: 10px; color: #7d8b74; letter-spacing: 0.06em; }
 .eval-submit {
-  font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700;
   letter-spacing: 0.1em; color: #e8e000; background: #0d0d00;
   border: 1px solid #e8e000; padding: 6px 12px; cursor: pointer;
   transition: background 0.1s, color 0.1s; white-space: nowrap; flex-shrink: 0;
@@ -1424,7 +1424,7 @@ html, body {
   display: flex; align-items: center; gap: 8px;
   padding: 16px 0 0; margin-top: 16px;
   border-top: 1px solid #1e1e00;
-  font-size: 8px; color: #1e1e00; letter-spacing: 0.12em;
+  font-size: 10px; color: #6f7a66; letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -1610,7 +1610,7 @@ html, body {
   background: #1a0e00;
 }
 .sl-ebadge:hover { background: #2a1600; }
-.sl-ebadge-type  { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; }
+.sl-ebadge-type  { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; }
 .sl-ebadge-lbl   { font-size: 16px; color: #e8e0c8; font-weight: 600; }
 
 /* Title slide */
@@ -1647,7 +1647,7 @@ html, body {
   margin: 8px 0;
 }
 .sl-tag {
-  font-size: 9px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   color: #886644; letter-spacing: 0.08em;
   border: 1px solid #2a1a00;
   padding: 2px 7px; text-transform: uppercase;
@@ -1680,7 +1680,7 @@ html, body {
   letter-spacing: -0.01em; line-height: 1.2;
 }
 .sl-stat-lbl {
-  font-size: 9px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   color: #666644; letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1689,7 +1689,7 @@ html, body {
   margin-top: 4px;
 }
 .sl-actor-lbl {
-  font-size: 9px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   color: #ff8800; letter-spacing: 0.12em;
   margin-right: 8px;
 }
@@ -1727,7 +1727,7 @@ html, body {
   margin-top: 6px;
 }
 .sl-related-lbl {
-  font-size: 9px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   color: #886644; letter-spacing: 0.12em;
   margin-right: 6px;
 }
@@ -1752,7 +1752,7 @@ html, body {
   background: #1a1000; max-width: 120px;
 }
 .sl-ins-sev-fill { height: 100%; }
-.sl-ins-sev { font-size: 9px; letter-spacing: 0.12em; }
+.sl-ins-sev { font-size: 10px; letter-spacing: 0.12em; }
 .sl-ins-quote {
   font-size: 18px; line-height: 1.4;
   color: #e8e0c8; font-style: italic;
@@ -1901,7 +1901,7 @@ html, body {
 }
 .sl-eval-star {
   background: none; border: none; cursor: pointer;
-  font-size: 18px; color: #1e1e00; padding: 0;
+  font-size: 18px; color: #6f7a66; padding: 0;
   transition: color 0.1s; line-height: 1;
 }
 .sl-eval-star:hover,
@@ -1925,7 +1925,7 @@ html, body {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
 }
 .sl-eval-hint {
-  font-size: 9px; color: #554433; letter-spacing: 0.06em;
+  font-size: 10px; color: #554433; letter-spacing: 0.06em;
 }
 
 /* Dot navigation strip */
@@ -1996,16 +1996,16 @@ html, body {
 
 /* ── 2. Color contrast fixes ─────────────────────────────────────────────── */
 
-.bc-empty             { color: #4a4a30; }
-.bc-sep               { color: #4a4a30; }
-.log-toggle           { color: #4a4a30; font-size: 13px; }
-.dp-section-hdr       { color: #556655; }
-.dp-empty-msg         { color: #556655; }
-.dp-footer            { color: #4a4a30; }
-.rp-sechdr            { color: #4a4a30; }
-.rp-beat-num          { color: #556655; }
-.sd-date, .sd-count   { color: #556655; }
-.lib-pv-counts        { color: #556655; }
+.bc-empty             { color: #7d8b74; }
+.bc-sep               { color: #7d8b74; }
+.log-toggle           { color: #7d8b74; font-size: 13px; }
+.dp-section-hdr       { color: #85937b; }
+.dp-empty-msg         { color: #85937b; }
+.dp-footer            { color: #7d8b74; }
+.rp-sechdr            { color: #7d8b74; }
+.rp-beat-num          { color: #85937b; }
+.sd-date, .sd-count   { color: #85937b; }
+.lib-pv-counts        { color: #85937b; }
 
 /* ── 3. Font size floor ───────────────────────────────────────────────────── */
 
@@ -2056,7 +2056,7 @@ html, body {
 .rp-sechdr            { font-size: 10px; }
 .rp-tone              { font-size: 10px; }
 .log-type-badge       { font-size: 10px; }
-.rp-bs-num            { font-size: 9px; }
+.rp-bs-num            { font-size: 10px; }
 
 /* ── 4. Touch target improvements ────────────────────────────────────────── */
 
@@ -2099,15 +2099,11 @@ html, body {
     min-height: 48px; overflow-x: auto; scrollbar-width: none;
   }
   .input-bar::-webkit-scrollbar { display: none; }
-  /* Source toggles are not touch-friendly; hide them at this breakpoint */
-  #source-toggles { display: none; }
   #voice-btn, #save-btn, #sessions-btn,
   #library-btn, #report-btn, #settings-btn {
     min-height: 44px; flex-shrink: 0;
     font-size: 10px; padding: 0 10px;
   }
-  /* Explore bar sits above action bar (48px) + fnkey bar (22px) */
-  #explore-ui { bottom: 74px; }
 
   .fnkey-bar {
     font-size: 11px; height: 22px;
@@ -2143,7 +2139,8 @@ html, body {
   }
 
   /* Report panel — full viewport */
-  #report-wrap { position: absolute; inset: 0; z-index: 70; overflow-y: auto; }
+  #report-wrap { display: none; position: absolute; inset: 0; z-index: 70; overflow-y: auto; }
+  #report-wrap.rp-visible { display: block; }
   .report-inner { padding: 16px; max-width: 100%; }
 
   /* Single-column report grids */
@@ -2183,17 +2180,7 @@ html, body {
   .top-bar { height: 32px; }
   .fnkey-bar { display: none; }
 
-  /* Icon-only toolbar buttons */
-  #voice-btn  { font-size: 0; width: 44px; min-height: 44px; }
-  #voice-btn::after  { content: '🎤'; font-size: 16px; }
-  #save-btn   { font-size: 0; width: 44px; min-height: 44px; }
-  #save-btn::after   { content: '💾'; font-size: 16px; }
-  #sessions-btn, #library-btn, #report-btn, #settings-btn {
-    font-size: 10px; padding: 0 8px; min-height: 44px;
-  }
 
-  /* Explore bar — no fnkey bar, so bottom = action bar height only */
-  #explore-ui { bottom: 56px; width: calc(100vw - 16px); }
   /* 16px font prevents iOS auto-zoom on focus */
   .explore-input { font-size: 16px; }
   .explore-bar   { min-height: 48px; }
@@ -2283,7 +2270,7 @@ html, body {
   white-space: nowrap;
 }
 .search-ac-tag {
-  font-size: 9px;
+  font-size: 10px;
   padding: 1px 5px;
   border-radius: 2px;
   background: #0a150a;
@@ -2307,7 +2294,7 @@ html, body {
 .mobile-nav-btn {
   background: #040400;
   border: 1px solid #2a2a00;
-  color: #667755;
+  color: #9aaa8a;
   font-family: 'IBM Plex Mono', 'Courier New', monospace;
   font-size: 22px;
   font-weight: 700;
@@ -2372,13 +2359,7 @@ html, body {
 
 /* ── Explore UI ───────────────────────────────────────────────────────────── */
 
-#explore-ui {
-  position: fixed; bottom: 54px; left: 50%;
-  transform: translateX(-50%);
-  z-index: 120; display: flex; flex-direction: column; align-items: center;
-  gap: 6px; width: min(680px, 96vw);
-  pointer-events: none; /* children opt-in */
-}
+#explore-ui { position: relative; width: 100%; }
 
 .explore-bar {
   display: flex; align-items: center; gap: 0;
@@ -2397,11 +2378,11 @@ html, body {
   font-size: 12px; font-weight: 600; padding: 8px 6px;
   outline: none; letter-spacing: 0.04em;
 }
-.explore-input::placeholder { color: #334433; letter-spacing: 0.06em; }
+.explore-input::placeholder { color: #7d8b74; letter-spacing: 0.06em; }
 
 .explore-submit {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
   background: #1a0800; border: none; border-left: 1px solid #ff6600;
   color: #ff6600; padding: 8px 14px; cursor: pointer;
   transition: background 0.12s, color 0.12s;
@@ -2414,12 +2395,13 @@ html, body {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   background: #050500; border: 1px solid #ff4400;
   padding: 6px 10px; pointer-events: all; width: 100%;
+  position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 120;
   transition: opacity 0.15s;
 }
 .explore-delta-bar.hidden { display: none; }
 
 .explore-delta-callout {
-  flex: 1; font-size: 9px; color: #cc8844; letter-spacing: 0.04em; line-height: 1.5;
+  flex: 1; font-size: 10px; color: #cc8844; letter-spacing: 0.04em; line-height: 1.5;
 }
 
 .explore-delta-actions {
@@ -2428,7 +2410,7 @@ html, body {
 
 .explore-action-btn {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 9px; font-weight: 700; letter-spacing: 0.12em;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
   padding: 4px 10px; cursor: pointer;
   transition: background 0.12s, color 0.12s;
   border: 1px solid;
@@ -2442,7 +2424,7 @@ html, body {
 .rethink-btn:hover { background: #ff6600; color: #000; }
 
 .explore-dismiss-btn {
-  background: none; border: none; color: #445544; font-size: 11px;
+  background: none; border: none; color: #85937b; font-size: 11px;
   cursor: pointer; padding: 2px 4px; transition: color 0.1s;
 }
 .explore-dismiss-btn:hover { color: #ff4444; }
@@ -2450,7 +2432,7 @@ html, body {
 /* ── Settings drawer ─────────────────────────────────────────────────────── */
 
 .settings-wrap {
-  position: fixed; bottom: 54px; right: 0;
+  position: fixed; bottom: var(--hud-h, 54px); right: 0;
   width: min(400px, calc(100vw - 24px));
   background: #080800;
   border: 1px solid #1e1e00;
@@ -2467,11 +2449,11 @@ html, body {
   display: flex; justify-content: space-between; align-items: center;
   padding: 7px 12px;
   border-bottom: 1px solid #1e1e00;
-  font-size: 9px; font-weight: 700; color: #667755; letter-spacing: 0.1em;
+  font-size: 10px; font-weight: 700; color: #9aaa8a; letter-spacing: 0.1em;
   position: sticky; top: 0; background: #080800; z-index: 1;
 }
 .settings-header button {
-  background: none; border: none; color: #445544; cursor: pointer;
+  background: none; border: none; color: #85937b; cursor: pointer;
   font-family: inherit; font-size: 11px;
 }
 .settings-header button:hover { color: #ff4444; }
@@ -2482,10 +2464,10 @@ html, body {
   display: flex; flex-direction: column; gap: 3px;
 }
 .set-row label {
-  font-size: 9px; font-weight: 700; color: #667755; letter-spacing: 0.08em;
+  font-size: 10px; font-weight: 700; color: #9aaa8a; letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.set-opt { font-weight: 400; text-transform: none; color: #445544; }
+.set-opt { font-weight: 400; text-transform: none; color: #85937b; }
 
 .set-row input,
 .set-row select {
@@ -2499,7 +2481,7 @@ html, body {
 .set-row select option { background: #0d0d00; }
 
 .set-help {
-  font-size: 9px; color: #445544; line-height: 1.4;
+  font-size: 10px; color: #85937b; line-height: 1.4;
 }
 
 .set-actions {
@@ -2586,7 +2568,7 @@ html, body {
 }
 
 .zs-tagline {
-  font-size: 10px; color: #445544; letter-spacing: 0.22em;
+  font-size: 10px; color: #85937b; letter-spacing: 0.22em;
   text-transform: uppercase; margin-top: -14px;
 }
 
@@ -2609,7 +2591,7 @@ html, body {
   padding: 13px 14px;
   letter-spacing: 0.02em;
 }
-.zs-input::placeholder { color: #2a2a10; }
+.zs-input::placeholder { color: #77836e; }
 .zs-submit {
   background: #ff6600; border: none; color: #000;
   font-family: 'IBM Plex Mono', monospace;
@@ -2626,23 +2608,23 @@ html, body {
 .zs-seed {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 10px; font-weight: 600;
-  background: #080800; border: 1px solid #2a2a10; color: #556655;
+  background: #080800; border: 1px solid #2a2a10; color: #85937b;
   padding: 6px 16px; cursor: pointer; letter-spacing: 0.06em;
   transition: color 0.12s, border-color 0.12s, background 0.12s;
 }
 .zs-seed:hover { color: #ff6600; border-color: #ff6600; background: #100800; }
 
 .zs-hint {
-  font-size: 9px; color: #334422; letter-spacing: 0.12em;
+  font-size: 10px; color: #7d8b74; letter-spacing: 0.12em;
 }
-.zs-hint em { font-style: normal; color: #667744; }
+.zs-hint em { font-style: normal; color: #ff8833; }
 
 /* ── Zero state: boot ritual ──────────────────────────────────────────────── */
 
 .zs-boot {
   position: relative; z-index: 1;
   font-family: 'IBM Plex Mono', 'Courier New', monospace;
-  font-size: 11px; color: #445544; letter-spacing: 0.06em;
+  font-size: 11px; color: #85937b; letter-spacing: 0.06em;
   line-height: 2;
   transition: opacity 0.3s ease;
 }
@@ -2656,12 +2638,12 @@ html, body {
 }
 @keyframes zs-bl-in { to { opacity: 1; } }
 
-.zs-bl-0 { animation-delay: 0ms;    color: #667755; font-weight: 700; letter-spacing: 0.1em; }
-.zs-bl-1 { animation-delay: 200ms;  color: #2a2a10; }
+.zs-bl-0 { animation-delay: 0ms;    color: #9aaa8a; font-weight: 700; letter-spacing: 0.1em; }
+.zs-bl-1 { animation-delay: 200ms;  color: #77836e; }
 .zs-bl-2 { animation-delay: 500ms;  }
 .zs-bl-3 { animation-delay: 800ms;  }
 .zs-bl-4 { animation-delay: 1100ms; }
-.zs-bl-5 { animation-delay: 1350ms; color: #2a2a10; }
+.zs-bl-5 { animation-delay: 1350ms; color: #77836e; }
 .zs-bl-6 { animation-delay: 1600ms; color: #ccccaa; font-weight: 700; letter-spacing: 0.12em; }
 
 .zs-bl-ok     { color: #00ff88; }
@@ -2711,7 +2693,7 @@ html, body {
 }
 
 .cl-label {
-  font-size: 11px; color: #667755; letter-spacing: 0.18em; text-transform: uppercase;
+  font-size: 11px; color: #9aaa8a; letter-spacing: 0.18em; text-transform: uppercase;
   min-height: 16px;
 }
 
@@ -2725,7 +2707,7 @@ html, body {
 }
 
 .cl-seed-echo {
-  font-size: 10px; color: #2a2a10; letter-spacing: 0.06em;
+  font-size: 10px; color: #77836e; letter-spacing: 0.06em;
   max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   text-align: center;
 }
@@ -2760,7 +2742,7 @@ html, body {
 .sl-paint-btn {
   margin-left: auto;
   font-family: 'IBM Plex Mono', 'Courier New', monospace;
-  font-size: 8px; font-weight: 700;
+  font-size: 10px; font-weight: 700;
   letter-spacing: 0.1em;
   background: transparent;
   border: 1px solid #2a1800;
@@ -2791,10 +2773,175 @@ html, body {
 
 /* ── Settings: section header ───────────────────────────────────────────── */
 .set-section-hdr {
-  font-size: 9px; font-weight: 700; color: #ff6600;
+  font-size: 10px; font-weight: 700; color: #ff6600;
   letter-spacing: 0.14em;
   padding: 14px 0 6px;
   border-top: 1px solid #1e1e00;
   margin-top: 6px;
 }
 
+
+/* ── HUD: docked search, primary actions, "More" ─────────────────────────── */
+
+.hud-bar { gap: 8px; padding: 7px 10px; }
+.explore-slot { flex: 1 1 320px; min-width: 0; max-width: 720px; margin-right: auto; }
+.hud-bar .explore-bar { border-color: #663300; }
+.hud-bar .explore-bar:focus-within { border-color: #ff6600; }
+.hud-bar .explore-input,
+.hud-bar .explore-input:focus { min-width: 0; border: none; background: transparent; }
+.hud-bar .explore-input::placeholder { color: #85937b; letter-spacing: 0.02em; }
+
+.hud-bar button {
+  font-size: 11px; letter-spacing: 0.03em; min-height: 34px; padding: 0 11px;
+  color: #ccccaa; white-space: nowrap;
+}
+.hud-bar .explore-submit { color: #ff6600; border: none; border-left: 1px solid #663300; }
+.hud-bar .explore-submit:hover { color: #000; }
+.hud-sub { font-weight: 400; color: #85937b; }
+kbd {
+  font: inherit; font-weight: 400; font-size: 10px; color: #ff8833;
+  margin-left: 4px;
+}
+
+.more-menu {
+  position: absolute; right: 10px; bottom: calc(100% + 6px); z-index: 130;
+  width: 270px; max-height: calc(100dvh - var(--hud-h, 54px) - 40px); overflow-y: auto;
+  background: #0a0a00; border: 1px solid #3a3a10; padding: 6px;
+  display: flex; flex-direction: column;
+}
+.more-menu[hidden] { display: none; }
+.more-menu > button {
+  display: flex; justify-content: space-between; align-items: center;
+  background: none; border-color: transparent; text-align: left; font-weight: 600;
+}
+.more-menu > button:hover, .more-menu > button:focus-visible { background: #1a0f00; border-color: #663300; }
+.mm-hdr { font-size: 10px; color: #85937b; padding: 8px 11px 2px; letter-spacing: 0.06em; }
+.more-menu .source-toggles { padding: 4px 11px; flex-wrap: wrap; }
+.more-menu .src-toggle { min-height: 32px; font-size: 10px; padding: 0 8px; color: #85937b; }
+.more-menu .src-toggle.src-on { color: #ff8833; }
+
+/* Nothing to colour, filter or lock until a graph is loaded */
+body.is-empty .canvas-overlays,
+body.is-empty .explore-slot,
+body.is-empty #report-btn,
+body.is-empty #paint-hud-btn,
+body.is-empty #cam-lock-btn { display: none; }
+body.is-empty .hud-bar { justify-content: flex-end; }
+
+.log-toggle { background: none; border: none; font-family: inherit; }
+
+/* Slides share the row with the detail panel instead of running underneath it */
+.sl-wrap { transition: right 0.18s ease; }
+@media (min-width: 769px) {
+  .detail-panel { position: relative; z-index: 65; }
+  .detail-panel.open { width: 300px; }
+  .detail-panel.open ~ .sl-wrap { right: 300px; }
+  /* The strip sits under the slides, which open with the same numbers */
+}
+
+/* ── Relationship legend ─────────────────────────────────────────────────── */
+
+.overlay-btn { color: #9aaa8a; }
+.legend-panel {
+  position: absolute; top: calc(100% + 4px); right: 0; width: 210px;
+  max-height: 46vh; overflow-y: auto; scrollbar-width: thin;
+  background: #060600; border: 1px solid #2a2a10; padding: 4px;
+}
+.legend-panel[hidden] { display: none; }
+.legend-panel button {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px;
+  background: none; border: none; color: #ccccaa; cursor: pointer;
+  font: 600 11px 'IBM Plex Mono', 'Courier New', monospace; padding: 0 8px; text-align: left;
+}
+.legend-panel button:hover { background: #1a0f00; }
+.legend-panel .lg-all { color: #ff8833; }
+.lg-line { width: 18px; height: 3px; flex-shrink: 0; }
+.lg-lbl  { flex: 1; }
+.lg-cnt  { color: #85937b; }
+.lg-row[aria-pressed="false"] .lg-lbl { text-decoration: line-through; color: #77836e; }
+.lg-row[aria-pressed="false"] .lg-line { opacity: 0.25; }
+
+.dp-conn-rel { color: var(--rel, #85937b); }
+.dp-val-desc { font-size: 11px; line-height: 1.5; color: #b8b8a0; }
+
+/* ── Library rows open the brief ─────────────────────────────────────────── */
+
+.library-wrap { max-height: min(70vh, 620px); }
+.lib-meta { cursor: pointer; }
+.lib-item:hover { border-color: #663300; }
+.lib-meta:hover .lib-title { color: #ff8833; }
+.lib-title { font-size: 12px; }
+
+/* ── Start screen ────────────────────────────────────────────────────────── */
+
+.zs-seeds-lbl { flex: 0 0 100%; text-align: center; font-size: 11px; color: #9aaa8a; }
+.zs-seed { font-size: 11px; color: #ccccaa; min-height: 34px; }
+.zs-input::placeholder { color: #85937b; }
+button.zs-hint {
+  background: none; border: none; cursor: pointer; font-family: inherit;
+  font-size: 11px; letter-spacing: 0.04em; color: #9aaa8a; min-height: 32px;
+}
+button.zs-hint:hover { color: #ff6600; }
+
+/* ── Toast ───────────────────────────────────────────────────────────────── */
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--hud-h, 54px) + 14px); z-index: 210;
+  transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 10px;
+  max-width: min(560px, calc(100vw - 24px)); padding: 9px 12px;
+  background: #0d0d04; border: 1px solid #663300; color: #e8e0c8;
+  font-size: 12px; line-height: 1.4;
+  transition: opacity 0.15s, transform 0.15s; visibility: hidden;
+}
+.toast.toast-open { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; visibility: visible; }
+.toast-error { border-color: #ff4444; }
+.toast button {
+  background: none; border: none; color: #ff8833; font: 700 11px inherit; font-family: inherit;
+  cursor: pointer; min-height: 28px; padding: 0 6px; flex-shrink: 0;
+}
+.toast button:hover { color: #fff; }
+
+/* ── Shortcuts dialog ────────────────────────────────────────────────────── */
+
+.help-dialog {
+  margin: auto; width: min(760px, calc(100vw - 24px)); max-height: 86dvh; overflow-y: auto;
+  background: #0a0a00; color: #ccccaa; border: 1px solid #663300; padding: 0;
+  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+}
+.help-dialog::backdrop { background: #000000b0; }
+.help-hdr {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 16px; border-bottom: 1px solid #2a2a10; font-size: 13px; font-weight: 700; color: #ff8833;
+}
+.help-hdr button { background: none; border: none; color: #ccccaa; font-size: 14px; min-width: 36px; min-height: 36px; cursor: pointer; }
+.help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 28px; padding: 12px 16px 18px; }
+.help-grid h3 { font-size: 12px; color: #e8e0c8; margin: 8px 0 4px; }
+.help-grid dl { display: grid; grid-template-columns: 116px 1fr; gap: 5px 10px; font-size: 11px; line-height: 1.4; }
+.help-grid dt { color: #ff8833; }
+
+/* ── Phone layout ────────────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .detail-panel, .detail-panel.open { width: 100%; }
+  .hud-bar { flex-wrap: wrap; gap: 6px; overflow: visible; padding: 6px 8px; }
+  .explore-slot { flex: 1 0 100%; max-width: none; }
+  .hud-bar > button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; }
+  .hud-bar kbd, .hud-sub { display: none; }
+  .more-menu { right: 8px; left: 8px; width: auto; }
+  .more-menu > button { min-height: 44px; }
+  .more-menu .src-toggle { min-height: 40px; }
+  .dp-header-actions { width: 100%; margin: 4px 0 0; }
+  .dp-key-btn { min-height: 44px; flex: 1; font-size: 12px; }
+  .dp-conn { min-height: 44px; }
+  .canvas-overlays { flex-direction: row; }
+  .legend-panel button { min-height: 40px; }
+  .legend-panel { max-height: 34vh; }
+  .stats-strip { display: none; }
+  .cluster-pills { bottom: 0; }
+  body:has(.sl-visible) .cluster-pills { display: none; }
+}
+@media (max-width: 480px) {
+  .fnkey-bar { display: none; }
+  .sl-wrap { height: 52vh; }
+}

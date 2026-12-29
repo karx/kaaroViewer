@@ -9,20 +9,21 @@
 
 import { initScene, onNodeClick, onNodeDblClick, onNodeHover,
          focusOn, frameNodes, getCamera, getRenderer, getScene,
+         setVisibleFraction,
          addTick, tickHover,
          isCameraLocked } from './canvas/scene.mjs';
-import { addNodeMesh, getNodeMesh, setNodeState, clearAllNodes, removeNodeMesh,
+import { addNodeMesh, getNodeMesh, setNodeState, removeNodeMesh, tickLabels,
          updateNodeDegree, dimAllExcept, clearDim,
          setNodeColorOverride, clearNodeColorOverrides } from './canvas/nodes.mjs';
-import { addEdgeLine, syncEdgePositions, clearAllEdges, clearEdgesFor }         from './canvas/edges.mjs';
-import { placeNode, runForceRelax, getPosition, setPosition, clearLayout } from './canvas/layout.mjs';
+import { addEdgeLine, syncEdgePositions, clearEdgesFor, tickEdges } from './canvas/edges.mjs';
+import { placeNode, runForceRelax, getPosition, setPosition } from './canvas/layout.mjs';
 import { graph }                                                from './pipeline/graph.mjs';
 import { getEntityCore, getEntityNeighbors }                   from './pipeline/knowledge.mjs';
 import { resolve }                                              from './pipeline/resolver.mjs';
 import { inputBus }                                            from './pipeline/input.mjs';
 import { initDetail, showDetail, hideDetail, getCurrentQid }   from './canvas/detail.mjs';
 import { initTooltip, showTooltip, hideTooltip }               from './canvas/tooltip.mjs';
-import { pushCrumb, getCrumbs, clearCrumbs }                   from './canvas/breadcrumb.mjs';
+import { pushCrumb, getCrumbs }                                from './canvas/breadcrumb.mjs';
 import { log }                                                  from './logger.mjs';
 import { resolveEntityType }                                    from './ontology.mjs';
 import { loadLocalDoc, LIBRARY, getDocMeta }                   from './pipeline/local-graph.mjs';
@@ -35,7 +36,7 @@ import { LiquipediaSource }                                    from './pipeline/
 import { RedditSource }                                        from './pipeline/sources/reddit.mjs';
 import { YouTubeSource }                                       from './pipeline/sources/youtube.mjs';
 import { enrichNode }                                          from './pipeline/enrichment.mjs';
-import { toggleCausalLayout, isCausalMode }                    from './canvas/causal-layout.mjs';
+import { toggleCausalLayout, isCausalMode, resetCausalLayout } from './canvas/causal-layout.mjs';
 import { initNarrative, toggleNarrative, narrativeNext,
          narrativePrev, stopNarrative, isNarrativeActive,
          loadTour }                                            from './canvas/narrative.mjs';
@@ -43,7 +44,7 @@ import { registerLLM,
          registerLLMDisambiguate, validateBrief }             from './pipeline/explore.mjs';
 import { mountExploreUI }                                     from './canvas/explore-ui.mjs';
 import { mountSettings, toggleSettings }                      from './canvas/settings.mjs';
-import { initScenePainter, getCanonicalCamera,
+import { initScenePainter, clearAllSlides,
          tickScenePainter }                                  from './canvas/scene-painter.mjs';
 import { EMBED_MODE, signalReady }                           from './embed.mjs';
 import { getActiveBrief, getActivePatches, setActiveBrief, setActivePatches,
@@ -52,9 +53,12 @@ import { getActiveBrief, getActivePatches, setActiveBrief, setActivePatches,
 import { initBriefController, showBrief, toggleReportMode } from './canvas/brief-controller.mjs';
 import { initSessionManager, toggleSessionsDrawer } from './canvas/session-manager.mjs';
 import { exportCanvasPNG, exportAssets } from './canvas/export.mjs';
+import { toast } from './canvas/toast.mjs';
+import { initLegend } from './canvas/legend.mjs';
 import { initPaintOrchestrator, triggerGlobalPaint, updatePaintHUD,
          toggleCameraLock, cycleStrategy } from './canvas/paint-orchestrator.mjs';
-import { runExploration, runExpand, runRethink } from './canvas/exploration-pipeline.mjs';
+import { runExploration, runExpand, runRethink,
+         showLoader, hideLoader } from './canvas/exploration-pipeline.mjs';
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 
@@ -69,6 +73,11 @@ requestAnimationFrame(() => {
   initScene(container);
   initScenePainter(getScene());   // must come after initScene so the Three.js canvas exists
   addTick(tickScenePainter);
+  addTick(() => tickLabels(getCamera(), container.clientWidth, container.clientHeight));
+  addTick(() => tickEdges(getCamera(), getCurrentQid()));
+  setVisibleFraction(_uncoveredFraction);
+  initLegend();
+  graph.on('graph:cleared', _onGraphCleared);
   initDetail();
   initTooltip();
   initReport();
@@ -86,6 +95,7 @@ requestAnimationFrame(() => {
         _renderClusterPills(session.brief);
         _updateStatsStrip(session.brief);
       }
+      _frameAll();
       _overlayMode = null;
       _updateOverlayBtns();
       updateFnBar();
@@ -98,7 +108,7 @@ requestAnimationFrame(() => {
 
   // ── Mount explore UI ──────────────────────────────────────────────────────
   mountExploreUI({
-    container: 'body',
+    container: '#explore-slot',
     onExpand:  runExpand,
     onRethink: runRethink,
   });
@@ -112,13 +122,18 @@ requestAnimationFrame(() => {
 
   // ── Zero state ───────────────────────────────────────────────────────────
   const _zsEl = document.getElementById('zero-state');
-  let   _zsDismissed = false;
+  document.body.classList.add('is-empty');
   function _dismissZeroState() {
-    if (_zsDismissed || !_zsEl) return;
-    _zsDismissed = true;
-    _zsEl.classList.add('zs-out');
-    setTimeout(() => _zsEl.remove(), 500);
+    document.body.classList.remove('is-empty');
+    _zsEl?.classList.add('zs-out');
   }
+  // Something failed before anything was drawn: back to the start, not a blank canvas
+  _returnToStart = seed => {
+    document.body.classList.add('is-empty');
+    _zsEl?.classList.remove('zs-out');
+    const inp = document.getElementById('zs-input');
+    if (inp && seed) { inp.value = seed; inp.focus(); }
+  };
 
   function _zsSubmit() {
     const inp = document.getElementById('zs-input');
@@ -133,23 +148,33 @@ requestAnimationFrame(() => {
   });
   document.querySelectorAll('.zs-seed').forEach(btn => {
     btn.addEventListener('click', () => {
-      _dismissZeroState();
-      inputBus.push(btn.dataset.seed, 'zero-state-seed');
+      openLibraryDoc(btn.dataset.lib);
     });
   });
+  document.getElementById('zs-library')?.addEventListener('click', () => toggleLibrary(true));
   // Dismiss on any node load (library path, Wikidata path, LLM path)
   graph.on('node:added', _dismissZeroState);
   // Boot ritual: show terminal handshake, then reveal explore UI
   const _bootEl = document.getElementById('zs-boot');
   const _zsBody = _zsEl?.querySelector('.zs-body');
-  setTimeout(() => {
+  let _booted = false;
+  function _endBoot() {
+    if (_booted) return;
+    _booted = true;
     _bootEl?.classList.add('zs-boot-out');
     _zsBody?.classList.add('zs-body-visible');
     setTimeout(() => {
       _bootEl?.remove();
-      document.getElementById('zs-input')?.focus();
+      if (document.body.classList.contains('is-empty') && document.activeElement === document.body
+          && matchMedia('(hover: hover)').matches) document.getElementById('zs-input')?.focus();
     }, 320);
-  }, 2300);
+  }
+  // The handshake plays once per tab, and any input skips it
+  const _seenBoot = sessionStorage.getItem('kv.booted');
+  try { sessionStorage.setItem('kv.booted', '1'); } catch {}
+  setTimeout(_endBoot, _seenBoot ? 0 : 2000);
+  _zsEl?.addEventListener('pointerdown', _endBoot, { once: true });
+  document.addEventListener('keydown', _endBoot, { once: true });
 
   // Register Gemini as default LLM provider if key is set (standalone only)
   if (!EMBED_MODE) _tryRegisterGemini();
@@ -165,7 +190,8 @@ requestAnimationFrame(() => {
 
   document.getElementById('overlay-sent-btn')?.addEventListener('click', () => _applyOverlay('sentiment'));
   document.getElementById('overlay-tier-btn')?.addEventListener('click', () => _applyOverlay('tier'));
-  document.getElementById('screenshot-btn')?.addEventListener('click', _takeScreenshot);
+  _initMoreMenu();
+  _trackHudHeight();
 
   // Hover → tooltip
   let _hoveredQid = null;
@@ -199,42 +225,128 @@ requestAnimationFrame(() => {
   // ── Deeplink: ?lib=<doc-id> ─────────────────────────────────────────────────
   const _deeplinkId = new URLSearchParams(location.search).get('lib');
   if (_deeplinkId) {
-    const _deeplinkEntry = LIBRARY.find(d => d.id === _deeplinkId);
-    if (_deeplinkEntry) {
-      loadLocalDoc(_deeplinkEntry.path).then(meta => {
-        if (!meta) return;
-        setLastLoadedDocId(meta.id);
-        setCurrentDocMeta(meta);
-        runForceRelax(160);
-        showBrief(meta);
-        _renderClusterPills(meta);
-        _updateStatsStrip(meta);
-        updateFnBar();
-        if (meta.tour?.length) loadTour(meta.tour);
-        log('SYSTEM', `deeplink loaded: ${meta.title}`);
-      });
-    } else {
-      log('SYSTEM', `deeplink: unknown lib id "${_deeplinkId}"`);
-    }
+    openLibraryDoc(_deeplinkId);
   }
 });
+
+let _returnToStart = () => {};
+
+// ── Layout awareness ──────────────────────────────────────────────────────────
+
+/** How much of the canvas height, from the top, no panel is covering. */
+function _uncoveredFraction() {
+  const h = container.clientHeight || 1;
+  let covered = isSlidesVisible() ? document.getElementById('slides-wrap')?.offsetHeight ?? 0 : 0;
+  const detail = document.getElementById('detail-panel');
+  if (detail?.classList.contains('open') && matchMedia('(max-width: 768px)').matches) {
+    // The sheet also covers the action bar below the canvas
+    const below = window.innerHeight - container.getBoundingClientRect().bottom;
+    covered = Math.max(covered, detail.offsetHeight - below);
+  }
+  return 1 - covered / h;
+}
+
+function _frameAll() {
+  frameNodes([...graph.nodes.keys()].map(getNodeMesh).filter(Boolean));
+}
+
+/** Drawers sit on top of the action bar, whose height changes with the viewport. */
+function _trackHudHeight() {
+  const bar = document.querySelector('.hud-bar');
+  if (!bar) return;
+  const sync = () => document.documentElement.style.setProperty(
+    '--hud-h', `${Math.round(window.innerHeight - bar.getBoundingClientRect().top)}px`);
+  new ResizeObserver(sync).observe(bar);
+  window.addEventListener('resize', sync);
+  sync();
+}
+
+function _initMoreMenu() {
+  const btn  = document.getElementById('more-btn');
+  const menu = document.getElementById('more-menu');
+  if (!btn || !menu) return;
+  btn.addEventListener('click', () => _toggleMore());
+  // Source toggles are switches: keep the menu open for those only
+  menu.addEventListener('click', e => {
+    if (e.target.closest('button') && !e.target.closest('#source-toggles')) _toggleMore(false);
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) _toggleMore(false);
+  });
+  const on = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
+  on('tour-btn',   () => { toggleNarrative(); updateFnBar(); });
+  on('causal-btn', _toggleCausal);
+  on('png-btn',    exportCanvasPNG);
+  on('bundle-btn', exportAssets);
+  on('help-btn',   _openHelp);
+}
+
+function _toggleMore(force) {
+  const menu = document.getElementById('more-menu');
+  if (!menu) return;
+  menu.hidden = force === undefined ? !menu.hidden : !force;
+  document.getElementById('more-btn')?.setAttribute('aria-expanded', String(!menu.hidden));
+  if (!menu.hidden) menu.querySelector('button')?.focus();
+}
+
+function _openHelp() {
+  const d = document.getElementById('help-dialog');
+  if (d && !d.open) d.showModal();
+}
+
+function _toggleCausal() {
+  if (!getCurrentQid()) clearDim();
+  toggleCausalLayout();
+  updateFnBar();
+}
 
 // ── Loading state ─────────────────────────────────────────────────────────────
 
 const _loadingCore      = new Set();
 const _loadingNeighbors = new Set();
 const _expanded         = new Set(); // QIDs whose neighbors have been fetched
+const _pinned           = new Set();
+
+/** The state a node returns to when it is no longer focused. */
+function _restState(qid) {
+  return _pinned.has(qid) ? 'pinned' : _expanded.has(qid) ? 'expanded' : 'visited';
+}
+
+function _togglePin(qid) {
+  _pinned.has(qid) ? _pinned.delete(qid) : _pinned.add(qid);
+  setNodeState(qid, _pinned.has(qid) ? 'pinned' : 'focused');
+  toast(_pinned.has(qid) ? 'Pinned — stays highlighted.' : 'Unpinned.');
+}
+
+function _onGraphCleared() {
+  _expanded.clear();
+  _pinned.clear();
+  _neighborCursor.clear();
+  resetCausalLayout();
+  if (isNarrativeActive()) stopNarrative();
+  hideDetail();
+  clearAllSlides();
+  document.querySelectorAll('.cl-pill').forEach(b => b.classList.remove('cl-pill-active'));
+}
+
+const _isQid = id => /^Q\d+$/.test(id);
+/** The Wikidata id to look a node up by, if it has one. */
+const _wikidataId = qid => _isQid(qid) ? qid : graph.getNode(qid)?.wikidata ?? null;
 
 // ── Core: load entity facts only (no neighbors) ───────────────────────────────
 
-async function focusEntity(qid) {
+async function focusEntity(qid, { frame = true } = {}) {
   if (_loadingCore.has(qid)) return;
 
   if (!graph.hasNode(qid)) {
     _loadingCore.add(qid);
     try {
       const core = await getEntityCore(qid);
-      if (!core) { log('ERROR', `no data for ${qid}`); return; }
+      if (!core) {
+        log('ERROR', `no data for ${qid}`);
+        toast(`Couldn't load ${qid} from Wikidata.`, { kind: 'error' });
+        return;
+      }
       const position = placeNode(qid, null);
       graph.addNode(qid, { ...core, position, _state: 'visited' });
     } finally {
@@ -248,18 +360,18 @@ async function focusEntity(qid) {
   // Unfocus previous
   const prev = getCurrentQid();
   if (prev && prev !== qid) {
-    const prevState = _expanded.has(prev) ? 'expanded' : 'visited';
-    setNodeState(prev, prevState);
+    setNodeState(prev, _restState(prev));
   }
 
   setNodeState(qid, 'focused');
   pushCrumb(qid, node.label, node.type);
-  updateFnBar();
-
-  const mesh = getNodeMesh(qid);
-  if (mesh) focusOn(mesh.position.toArray(), 12);
 
   showDetail(node, graph.getEdgesFor(qid), qid => graph.getNode(qid));
+  updateFnBar();
+
+  // `frame: false` — the caller has already framed a wider set around this node
+  const mesh = getNodeMesh(qid);
+  if (mesh && frame) focusOn(mesh.position.toArray(), 14);
 
   // Auto-enrich: Wikipedia summary, thumbnail, geodata (async, non-blocking)
   enrichNode(qid).then(changed => {
@@ -273,7 +385,12 @@ async function focusEntity(qid) {
 
 // ── Expansion: load neighbors ─────────────────────────────────────────────────
 
-async function expandEntity(qid) {
+async function expandEntity(qid, { quiet = false } = {}) {
+  const wikidataId = _wikidataId(qid);
+  if (!wikidataId) {
+    if (!quiet) toast('This node has no Wikidata entry, so there is nothing to expand.');
+    return;
+  }
   if (_expanded.has(qid) || _loadingNeighbors.has(qid)) return;
   _loadingNeighbors.add(qid);
 
@@ -284,7 +401,8 @@ async function expandEntity(qid) {
 
   log('VIEWER', `expanding ${qid}`);
   try {
-    const neighbors = await getEntityNeighbors(qid);
+    const neighbors = await getEntityNeighbors(wikidataId);
+    if (!neighbors.length && !quiet) toast('No Wikidata neighbours found.');
     for (const n of neighbors) {
       const nType = resolveEntityType([n.instanceofQid]);
       if (!graph.hasNode(n.qid)) {
@@ -327,9 +445,17 @@ onNodeDblClick(qid => expandEntity(qid));
 document.addEventListener('detail:navigate', e => focusEntity(e.detail.qid));
 document.addEventListener('detail:expand',   e => expandEntity(e.detail.qid));
 document.addEventListener('detail:pin',      e => {
-  setNodeState(e.detail.qid, 'pinned');
-  log('SYSTEM', `pinned ${e.detail.qid}`);
+  _togglePin(e.detail.qid);
 });
+// The slides dim everything but their own nodes; closing them brings the whole graph back
+document.addEventListener('slides:closed', () => {
+  if (getCurrentQid()) return;
+  clearDim();
+  _frameAll();
+});
+document.addEventListener('kaaro:layout-settled', _frameAll);
+document.addEventListener('detail:step',     e => cycleAllNodes(e.detail.dir));
+document.addEventListener('detail:closed',   e => _deselect(e.detail.qid));
 
 // Breadcrumb navigation
 document.getElementById('breadcrumb')?.addEventListener('bc:navigate', e => focusEntity(e.detail.qid));
@@ -343,6 +469,10 @@ const REDDIT_PREFIX_RE = /^r\/\w+\s+.+$/i;
 
 inputBus.addEventListener('intent', async e => {
   const text = e.detail.text;
+  document.body.classList.remove('is-empty');
+  document.getElementById('zero-state')?.classList.add('zs-out');
+  // Leave the search box, so shortcuts act on the graph that is about to appear
+  getRenderer()?.domElement.focus({ preventScroll: true });
 
   // 1. Source prefix commands — deterministic, no fallback needed
   const srcMatch = text.match(SOURCE_PREFIX_RE);
@@ -363,10 +493,19 @@ inputBus.addEventListener('intent', async e => {
   }
 
   // 2. Deterministic: Wikidata entity resolution (QID, wd:QID, or label match)
-  const qids = await resolve(text);
-  if (qids.length > 0) {
-    log('SYSTEM', `[intent] Wikidata match: ${qids.join(', ')} — loading entities`);
-    for (const qid of qids) await loadEntity(qid);
+  //    Only the best match is loaded: the others are usually unrelated homonyms.
+  showLoader(text, 'searching…', 10);
+  const [match] = await resolve(text);
+  if (match) {
+    log('SYSTEM', `[intent] Wikidata match: ${match}`);
+    await loadEntity(match);
+    hideLoader();
+    if (!graph.hasNode(match)) { if (!graph.nodes.size) _returnToStart(text); return; }
+    if (!_isQid(text.replace(/^wd:/i, '').toUpperCase())) {
+      toast(`Showing “${graph.getNode(match).label}” from Wikidata.`, {
+        action: { label: 'Generate a brief instead', run: () => runExploration(text) },
+      });
+    }
     return;
   }
 
@@ -375,11 +514,25 @@ inputBus.addEventListener('intent', async e => {
   runExploration(text);
 });
 
+document.addEventListener('kaaro:explore-failed', e => {
+  const { seed, code, message } = e.detail ?? {};
+  if (!graph.nodes.size) _returnToStart(seed);
+  if (code === 'NO_LLM') {
+    toast('Nothing on Wikidata for that. Connect a model to generate a brief about it.', {
+      kind: 'error', action: { label: 'Connect a model', run: () => toggleSettings(true) },
+    });
+  } else {
+    toast(`Couldn't generate a brief: ${message}`, { kind: 'error', ms: 10000 });
+  }
+});
+
 // ── Load source results into graph ────────────────────────────────────────────
 
 function loadSourceResults({ nodes = [], edges = [] }) {
   if (!nodes.length) {
     log('SYSTEM', 'source returned no results');
+    toast('That source returned no results.');
+    if (!graph.nodes.size) _returnToStart();
     return;
   }
 
@@ -431,6 +584,9 @@ if (voiceBtn) {
       if (inputBus.startVoice()) {
         voiceBtn.classList.add('active');
         voiceBtn.title = 'Stop voice';
+        toast('Listening… press F1 to stop.');
+      } else {
+        toast('Voice input isn’t supported in this browser.', { kind: 'error' });
       }
     }
   });
@@ -439,6 +595,40 @@ if (voiceBtn) {
 // ── Console API ───────────────────────────────────────────────────────────────
 
 // ── Library ───────────────────────────────────────────────────────────────────
+
+/** Open a library brief by id: the one path used by links, the drawer and suggestions. */
+async function openLibraryDoc(id) {
+  const entry = LIBRARY.find(d => d.id === id);
+  if (!entry) {
+    log('SYSTEM', `unknown lib id "${id}"`);
+    toast(`There is no library brief called “${id}”.`, { kind: 'error' });
+    return false;
+  }
+  const meta = await loadLocalDoc(entry.path);
+  if (!meta) {
+    toast(`Couldn't load “${entry.title}”.`, { kind: 'error' });
+    if (!graph.nodes.size) _returnToStart();
+    return false;
+  }
+  // An earlier AI-generated brief no longer describes what is on screen
+  setActiveBrief(null);
+  setActivePatches(null);
+  setLastLoadedDocId(meta.id);
+  setCurrentDocMeta(meta);
+  runForceRelax(160, { instant: true });
+  toggleLibrary(false);
+  showBrief(meta);
+  _renderClusterPills(meta);
+  _updateStatsStrip(meta);
+  if (meta.tour?.length) loadTour(meta.tour);
+  updateFnBar();
+  const url = new URL(location.href);
+  url.searchParams.set('lib', meta.id);
+  history.replaceState(null, '', url);
+  getRenderer()?.domElement.focus({ preventScroll: true });
+  log('SYSTEM', `loaded: ${meta.title}`);
+  return true;
+}
 
 function _renderLibrary(tagFilter = null) {
   const wrap   = document.getElementById('library-wrap');
@@ -479,7 +669,7 @@ function _renderLibrary(tagFilter = null) {
     ).join('');
     return `
     <div class="lib-item" data-path="${_esc(doc.path)}">
-      <div class="lib-meta">
+      <div class="lib-meta" role="button" tabindex="0" title="Open this brief">
         <span class="lib-title">${_esc(doc.title)}</span>
         <div class="lib-meta-row">
           <span class="lib-domain">${_esc(doc.domain)}</span>
@@ -489,8 +679,8 @@ function _renderLibrary(tagFilter = null) {
         ${spine ? `<div class="lib-spine">⬡ ${_esc(spine)}</div>` : ''}
         ${tags ? `<div class="lib-item-tags">${tags}</div>` : ''}
       </div>
-      <button class="lib-preview-btn">▾</button>
-      <button class="lib-link-btn" title="Copy deeplink" data-id="${_esc(doc.id)}">🔗</button>
+      <button class="lib-preview-btn" title="Preview" aria-label="Preview ${_esc(doc.title)}">▾</button>
+      <button class="lib-link-btn" title="Copy link" aria-label="Copy link to ${_esc(doc.title)}" data-id="${_esc(doc.id)}">🔗</button>
     </div>`;
   }).join('');
 
@@ -514,13 +704,20 @@ function _renderLibrary(tagFilter = null) {
   drawer.querySelectorAll('.lib-item').forEach(item => {
     const path = item.dataset.path;
 
+    // Row = open; the arrow previews
+    const id   = item.querySelector('.lib-link-btn').dataset.id;
+    const open = item.querySelector('.lib-meta');
+    open.addEventListener('click', () => openLibraryDoc(id));
+    open.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLibraryDoc(id); }
+    });
+
     // Copy deeplink button
     item.querySelector('.lib-link-btn')?.addEventListener('click', e => {
       e.stopPropagation();
-      const id  = e.currentTarget.dataset.id;
+      const btn = e.currentTarget;
       const url = `${location.origin}${location.pathname}?lib=${encodeURIComponent(id)}`;
       navigator.clipboard.writeText(url).then(() => {
-        const btn = e.currentTarget;
         const orig = btn.textContent;
         btn.textContent = '✓';
         setTimeout(() => { btn.textContent = orig; }, 1500);
@@ -573,20 +770,7 @@ function _renderLibrary(tagFilter = null) {
 
         pv.querySelector('.lib-pv-load')?.addEventListener('click', async () => {
           pv.querySelector('.lib-pv-load').textContent = 'LOADING…';
-          const meta = await loadLocalDoc(path);
-          if (meta) {
-            setLastLoadedDocId(meta.id);
-            setCurrentDocMeta(meta);
-            runForceRelax(160);
-            toggleLibrary(false);
-            showBrief(meta);
-            _renderClusterPills(meta);
-            _updateStatsStrip(meta);
-            updateFnBar();
-            if (meta.tour?.length) loadTour(meta.tour);
-            history.replaceState(null, '', `?lib=${encodeURIComponent(meta.id)}`);
-            log('SYSTEM', `loaded: ${meta.title}`);
-          }
+          await openLibraryDoc(id);
         });
       } catch {
         pv.innerHTML = '<span class="lib-pv-loading">LOAD FAILED</span>';
@@ -616,8 +800,6 @@ function _focusCluster(cl) {
   dimAllExcept(nodeIds);
   const meshes = nodeIds.map(q => getNodeMesh(q)).filter(Boolean);
   if (meshes.length) frameNodes(meshes);
-  const first = nodeIds.find(q => graph.hasNode(q));
-  if (first) focusEntity(first);
   // Scroll report panel to cluster section if report is visible
   if (isReportVisible()) scrollToCluster(cl.id);
 }
@@ -662,7 +844,7 @@ function _updateStatsStrip(meta) {
   const stats = meta?.report_card?.key_stats ?? [];
   if (!stats.length) { el.classList.add('hidden'); return; }
   el.innerHTML = `
-    <span class="ss-title">${_esc(meta.title ?? '')}</span>
+    <span class="ss-title">${_esc(meta.title ?? meta.meta?.title ?? '')}</span>
     <span class="ss-sep">·</span>
     ${stats.slice(0, 7).map(s => {
       const label = typeof s === 'string'
@@ -713,21 +895,6 @@ function _updateOverlayBtns() {
   tierBtn?.setAttribute('aria-pressed', String(_overlayMode === 'tier'));
 }
 
-// ── Screenshot export (C-10) ─────────────────────────────────────────────────
-
-function _takeScreenshot() {
-  const r = getRenderer();
-  if (!r) return;
-  r.render(getScene(), getCamera());
-  const url = r.domElement.toDataURL('image/png');
-  const a   = document.createElement('a');
-  a.href     = url;
-  a.download = `kaaroViewer-${new Date().toISOString().slice(0, 10)}.png`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-}
-
 // ── Source toggles ────────────────────────────────────────────────────────────
 
 function _renderSourceToggles() {
@@ -753,13 +920,15 @@ function _renderSourceToggles() {
   });
 }
 
-window.kaaro = { load: loadEntity, focus: focusEntity, expand: expandEntity, loadDoc: loadLocalDoc, graph, inputBus, sourceManager, loadSourceResults };
+window.kaaro = { load: loadEntity, focus: focusEntity, expand: expandEntity, loadDoc: loadLocalDoc, open: openLibraryDoc, graph, inputBus, sourceManager, loadSourceResults };
 
 // ── Keyboard navigation (active when entity is focused) ───────────────────────
 
 const _neighborCursor = new Map(); // qid → current neighbor index
 
 async function refetchEntity(qid) {
+  // Refetching removes the node first — a library node could never come back
+  if (!_isQid(qid)) { toast('Only nodes loaded from Wikidata can be refetched.'); return; }
   const pos = getPosition(qid);
   removeNodeMesh(qid);
   clearEdgesFor(qid);
@@ -771,10 +940,11 @@ async function refetchEntity(qid) {
 }
 
 async function enrichEntity(qid) {
-  const neighbors = graph.getNeighborQids(qid).filter(q => !_expanded.has(q));
+  const neighbors = graph.getNeighborQids(qid).filter(q => !_expanded.has(q) && _wikidataId(q));
+  if (!neighbors.length) { toast('None of its neighbours can be expanded from Wikidata.'); return; }
   const batch = neighbors.slice(0, 4); // expand up to 4 unvisited neighbors
   log('SYSTEM', `enriching ${qid} — expanding ${batch.length} neighbors`);
-  for (const nQid of batch) await expandEntity(nQid);
+  for (const nQid of batch) await expandEntity(nQid, { quiet: true });
 }
 
 function frameNeighbors(qid) {
@@ -806,52 +976,71 @@ export function updateFnBar() {
   const bar = document.getElementById('fnkey-bar');
   if (!bar) return;
   const qid = getCurrentQid();
-  if (!qid) {
-    bar.innerHTML = `
-      <span class="fnk"><em>Click</em> Detail</span>
-      <span class="fnk"><em>Dbl-click</em> Expand</span>
-      <span class="fnk"><em>Tab</em> Cycle nodes</span>
-      <span class="fnk"><em>F1</em> Voice</span>
-      <span class="fnk"><em>F2</em> Save</span>
-      <span class="fnk"><em>L</em> Library</span>
-      <span class="fnk"><em>F6</em> Tour</span>
-      <span class="fnk"><em>F7</em> Causal</span>
-      <span class="fnk"><em>F9</em> Brief</span>
-      <span class="fnk"><em>P</em> Paint</span>
-      <span class="fnk ${isCameraLocked() ? 'fnk-active' : ''}"><em>C</em> ${isCameraLocked() ? '◎ CAM LOCKED' : '○ Cam'}</span>
-      <span class="fnk"><em>F10</em> 📷</span>
-      <span class="fnk"><em>F11</em> 📦</span>
-      <span class="fnk fnk-right"><em>◎</em> Log</span>`;
+  const cam = isCameraLocked() ? '<span class="fnk fnk-active"><em>C</em> Camera locked</span>' : '';
+  const hint = (key, text) => `<span class="fnk"><em>${key}</em> ${text}</span>`;
+  const help = `<span class="fnk fnk-right"><em>?</em> All shortcuts</span>`;
+  if (!graph.nodes.size) {
+    bar.innerHTML = hint('L', 'Library') + help;
+  } else if (!qid) {
+    bar.innerHTML = [
+      hint('Click', 'Details'), hint('Drag', 'Orbit'), hint('Tab', 'Next node'),
+      isSlidesVisible() ? hint('← →', 'Slides') : hint('F9', 'Brief'),
+      hint('1–6', 'Clusters'), hint('G', 'Search'), cam, help,
+    ].join('');
   } else {
-    const label = graph.getNode(qid)?.label ?? qid;
-    bar.innerHTML = `
-      <span class="fnk fnk-ctx"><em>E</em> Expand</span>
-      <span class="fnk fnk-ctx"><em>I</em> Enrich</span>
-      <span class="fnk fnk-ctx"><em>N</em> Next neighbor</span>
-      <span class="fnk fnk-ctx"><em>F</em> Ego-graph</span>
-      <span class="fnk fnk-ctx"><em>R</em> Refetch</span>
-      <span class="fnk fnk-ctx"><em>F7</em> ${isCausalMode() ? 'Force' : 'Causal'}</span>
-      <span class="fnk fnk-ctx"><em>F9</em> Brief</span>
-      <span class="fnk fnk-ctx"><em>P</em> Paint</span>
-      <span class="fnk fnk-ctx ${isCameraLocked() ? 'fnk-active' : ''}"><em>C</em> ${isCameraLocked() ? '◎ CAM LOCKED' : '○ Cam'}</span>
-      <span class="fnk fnk-ctx"><em>Esc</em> Deselect</span>
-      <span class="fnk fnk-right fnk-selected">◉ ${_esc(label.toUpperCase())}</span>`;
+    bar.innerHTML = [
+      hint('Tab', 'Next node'), hint('N', 'Next neighbour'), hint('F', 'Neighbourhood'),
+      hint('X', 'Pin'), _wikidataId(qid) ? hint('E', 'Expand') : '',
+      hint('Esc', 'Deselect'), cam, help,
+    ].join('');
   }
 }
 
+/** Clear selection, isolation and colour overlays. */
+function _deselect(qid = getCurrentQid()) {
+  clearDim();
+  clearNodeColorOverrides();
+  _overlayMode = null;
+  _updateOverlayBtns();
+  document.querySelectorAll('.cl-pill').forEach(b => b.classList.remove('cl-pill-active'));
+  hideDetail();
+  if (qid) setNodeState(qid, _restState(qid));
+  updateFnBar();
+}
+
+/** Close the topmost open drawer, if any. */
+function _closeDrawer() {
+  if (!document.getElementById('more-menu')?.hidden) {
+    _toggleMore(false);
+    document.getElementById('more-btn')?.focus();
+    return true;
+  }
+  if (_libraryOpen) { toggleLibrary(false); return true; }
+  if (document.getElementById('sessions-wrap')?.classList.contains('open')) { toggleSessionsDrawer(false); return true; }
+  if (document.getElementById('settings-wrap')?.classList.contains('open')) { toggleSettings(false); return true; }
+  return false;
+}
+
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'Escape' && !document.getElementById('help-dialog')?.open && _closeDrawer()) { e.preventDefault(); return; }
+  if (e.target.closest?.('input, textarea, select, dialog')) return;
+  // Leave browser shortcuts alone (Ctrl+C, Ctrl+R, Cmd+L…)
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
 
   // Global keybindings (always active)
   switch (e.key) {
     case 'F1':  e.preventDefault(); voiceBtn?.click();          return;
     case 'F2':  e.preventDefault(); document.getElementById('save-btn')?.click(); return;
     case 'F6':  e.preventDefault(); toggleNarrative();          updateFnBar(); return;
-    case 'F7':  e.preventDefault(); toggleCausalLayout();       updateFnBar(); return;
+    case 'F7':  e.preventDefault(); _toggleCausal();            return;
     case 'F8':  e.preventDefault(); toggleSessionsDrawer();     return;
     case 'F9':  e.preventDefault(); toggleReportMode();         return;
     case 'F10': e.preventDefault(); exportCanvasPNG();          return;
-    case 'F11': e.preventDefault(); exportAssets();             return;
+    case '?':   e.preventDefault(); _openHelp();                return;
+    case ']':   e.preventDefault(); cycleAllNodes(1);           return;
+    case '[':   e.preventDefault(); cycleAllNodes(-1);          return;
+    case 's': case 'S': e.preventDefault(); _applyOverlay('sentiment'); return;
+    case 't': case 'T': e.preventDefault(); _applyOverlay('tier');      return;
     case 'l': case 'L': e.preventDefault(); toggleLibrary();    return;
     case 'p': case 'P':
       e.preventDefault();
@@ -865,7 +1054,7 @@ document.addEventListener('keydown', e => {
   }
 
   // Cluster shortcuts: digits 1–6
-  if (/^[1-6]$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
+  if (/^[1-6]$/.test(e.key)) {
     const idx = parseInt(e.key, 10) - 1;
     const cl  = getCurrentDocMeta()?.clusters?.[idx];
     if (cl) {
@@ -888,6 +1077,16 @@ document.addEventListener('keydown', e => {
     if (e.key === ' ')          { e.preventDefault(); toggleNarrative(); return; }
   }
 
+  // Escape backs out one step at a time: selection/isolation → slides → leave the graph
+  const qid = getCurrentQid();
+  const canvasEl = getRenderer()?.domElement;
+  const inGraph  = document.activeElement === document.body || document.activeElement === canvasEl;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (qid || _overlayMode || document.querySelector('.cl-pill-active')) { _deselect(); return; }
+    if (!isSlidesVisible()) { clearDim(); document.getElementById('explore-input')?.focus(); return; }
+  }
+
   // Slides arrow keys — consume left/right when slides panel is open
   if (isSlidesVisible()) {
     if (e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); return; }
@@ -900,9 +1099,11 @@ document.addEventListener('keydown', e => {
     }
   }
 
-  // Tab always cycles nodes
+  // Tab walks the nodes while the graph has focus; on any control it moves focus as usual
   if (e.key === 'Tab') {
+    if (!inGraph || !graph.nodes.size) return;
     e.preventDefault();
+    canvasEl?.focus({ preventScroll: true });
     cycleAllNodes(e.shiftKey ? -1 : 1);
     return;
   }
@@ -914,7 +1115,6 @@ document.addEventListener('keydown', e => {
     return;
   }
 
-  const qid = getCurrentQid();
   if (!qid) return;
 
   switch (e.key) {
@@ -926,33 +1126,20 @@ document.addEventListener('keydown', e => {
       frameNeighbors(qid);
       dimAllExcept([qid, ...graph.getNeighborQids(qid)]);
       break;
-    case 's': case 'S': e.preventDefault(); _applyOverlay('sentiment'); break;
-    case 't': case 'T': e.preventDefault(); _applyOverlay('tier');      break;
     case 'r': case 'R': e.preventDefault(); refetchEntity(qid);         break;
-    case 'x': case 'X': e.preventDefault(); setNodeState(qid, 'pinned'); break;
-    case 'Escape':
-      clearDim();
-      clearNodeColorOverrides();
-      _overlayMode = null;
-      _updateOverlayBtns();
-      document.querySelectorAll('.cl-pill').forEach(b => b.classList.remove('cl-pill-active'));
-      hideDetail();
-      setNodeState(qid, _expanded.has(qid) ? 'expanded' : 'visited');
-      updateFnBar();
-      break;
+    case 'x': case 'X': e.preventDefault(); _togglePin(qid); break;
   }
 });
 
 // Slides active-slide changed → frame the slide's node set (without closing slides)
 document.addEventListener('slides:frame', e => {
-  const { nodeIds, slideIdx } = e.detail ?? {};
+  const { nodeIds } = e.detail ?? {};
   clearDim();
   if (!nodeIds?.length) return;
   dimAllExcept(nodeIds);
   const meshes = nodeIds.map(q => getNodeMesh(q)).filter(Boolean);
   if (meshes.length) {
-    const fromDir = slideIdx != null ? getCanonicalCamera(slideIdx).pos.clone().normalize() : null;
-    frameNodes(meshes, fromDir);
+    frameNodes(meshes);   // same viewing angle: only the painted scenes own a camera angle
   }
 });
 
@@ -968,12 +1155,7 @@ document.addEventListener('slides:navigate', e => {
 document.addEventListener('detail:navigate-doc', e => {
   const { docId } = e.detail ?? {};
   if (!docId) return;
-  const meta = getDocMeta(docId);
-  if (!meta) { log('SYSTEM', `doc ${docId} not yet loaded`); return; }
-  setLastLoadedDocId(docId);
-  showBrief(meta);
-  updateFnBar();
-  log('SYSTEM', `cross-doc: switched to ${meta.title}`);
+  openLibraryDoc(docId);
 });
 
 // Navigate from report pills/cards → focus node in graph
@@ -1001,7 +1183,7 @@ document.addEventListener('report:cluster-focus', e => {
   const meshes = nodeIds.map(q => getNodeMesh(q)).filter(Boolean);
   if (meshes.length) frameNodes(meshes);
   const firstLoaded = nodeIds.find(q => graph.hasNode(q));
-  if (firstLoaded) focusEntity(firstLoaded);
+  if (firstLoaded) focusEntity(firstLoaded, { frame: false });
 });
 
 // Focus an insight node + highlight all evidence nodes simultaneously
@@ -1015,7 +1197,7 @@ document.addEventListener('report:insight-focus', e => {
   dimAllExcept(all);
   const meshes = all.map(q => getNodeMesh(q)).filter(Boolean);
   if (meshes.length) frameNodes(meshes);
-  focusEntity(qid);
+  focusEntity(qid, { frame: false });
 });
 
 // Live enrichment patch — apply Stage 3 adapter results to graph nodes as they arrive.
@@ -1055,7 +1237,7 @@ document.addEventListener('report:beat-frame', e => {
   const meshes = nodeIds.map(q => getNodeMesh(q)).filter(Boolean);
   if (meshes.length) frameNodes(meshes);
   const primaryQid = nodeIds.find(q => graph.hasNode(q));
-  if (primaryQid) focusEntity(primaryQid);
+  if (primaryQid) focusEntity(primaryQid, { frame: false });
 });
 
 // ── CustomEvent bridge — extracted modules dispatch these instead of calling main.mjs directly ──

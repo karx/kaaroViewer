@@ -63,13 +63,14 @@
                      aria-label="Type a topic to explore">
               <button id="zs-submit" class="zs-submit" aria-label="Start exploration">▶</button>
             </div>
-            <div class="zs-seeds" role="group" aria-label="Quick-start suggestions">
-              <button class="zs-seed" data-seed="Gig economy India">Gig economy India</button>
-              <button class="zs-seed" data-seed="Minecraft redstone">Minecraft redstone</button>
-              <button class="zs-seed" data-seed="Age of Empires II">Age of Empires II</button>
-              <button class="zs-seed" data-seed="AI agents">AI agents</button>
+            <div class="zs-seeds" role="group" aria-label="Ready-made briefs">
+              <span class="zs-seeds-lbl">Open a ready-made brief</span>
+              <button class="zs-seed" data-lib="gig-worker-projects">Gig economy India</button>
+              <button class="zs-seed" data-lib="minecraft-redstone-computation">Minecraft redstone</button>
+              <button class="zs-seed" data-lib="aoe-2-redbull-april-2026">Age of Empires II</button>
+              <button class="zs-seed" data-lib="what-are-agents-teaching-us">AI agents</button>
             </div>
-            <p class="zs-hint">or press <em>L</em> to load from the library</p>
+            <button id="zs-library" class="zs-hint">Browse the whole library <em>L</em></button>
           </div>
         </div>
 
@@ -89,9 +90,10 @@
         <div id="cluster-pills" class="cluster-pills hidden" role="toolbar" aria-label="Cluster isolation — press 1–6 or click to isolate a cluster"></div>
         <!-- Sentiment / tier overlay toggle buttons (C-06) -->
         <div class="canvas-overlays" role="group" aria-label="Visual overlay modes">
-          <button id="overlay-sent-btn" class="overlay-btn" aria-label="Toggle sentiment colour mode (S key)" aria-pressed="false" title="S — Sentiment colour mode">SENT</button>
-          <button id="overlay-tier-btn" class="overlay-btn" aria-label="Toggle tier size mode (T key)" aria-pressed="false" title="T — Tier size mode">TIER</button>
-          <button id="screenshot-btn"   class="overlay-btn" aria-label="Save canvas as PNG (C-10)" title="Save canvas as PNG">SNAP</button>
+          <button id="overlay-sent-btn" class="overlay-btn" aria-label="Toggle sentiment colour mode (S key)" aria-pressed="false" title="Colour nodes by sentiment (S)">Sentiment</button>
+          <button id="overlay-tier-btn" class="overlay-btn" aria-label="Toggle tier size mode (T key)" aria-pressed="false" title="Colour nodes by tier (T)">Tier</button>
+          <button id="legend-btn" class="overlay-btn" aria-expanded="false" aria-controls="legend-panel" title="What the line colours mean — click a type to hide it" hidden>Links</button>
+          <div id="legend-panel" class="legend-panel" role="group" aria-label="Relationship types" hidden></div>
         </div>
         <!-- Key stats strip (C-12) -->
         <div id="stats-strip" class="stats-strip hidden" role="status" aria-label="Document key statistics" aria-live="polite"></div>
@@ -110,34 +112,72 @@
     </main>
 
     <!-- ── Action bar ────────────────────────────────────────────────────
-         Text input lives in the hovering Explore UI. This bar is now
-         chrome-only: source toggles + control buttons. -->
-    <div class="input-bar" role="toolbar" aria-label="Actions and data sources">
-      <div id="source-toggles" class="source-toggles" role="group" aria-label="Data sources"></div>
-      <button id="voice-btn" aria-label="Toggle voice input (F1)" title="Start voice">F1 MIC</button>
-      <button id="save-btn"  aria-label="Save current session (F2)" title="Save session">F2 SAVE</button>
-      <button id="sessions-btn" aria-label="Open saved sessions (F8)" title="Saved sessions">F8 SSNS</button>
-      <button id="library-btn"  aria-label="Open local document library (L)" title="Load local document (L)" aria-haspopup="dialog">L LIB</button>
-      <button id="report-btn"    aria-label="Toggle intelligence brief (F9)" title="Toggle brief view" aria-expanded="false">F9 BRIEF</button>
-      <button id="settings-btn"  aria-label="Open model settings" title="LLM / BYOM settings" aria-haspopup="dialog">⚙ MODEL</button>
-      <button id="paint-hud-btn" aria-label="Paint current view with Gemini (P)" title="Paint scene (P = paint, Shift+P = cycle strategy)">◆ PAINT</button>
-      <button id="cam-lock-btn"  aria-label="Toggle camera lock (C)" aria-pressed="false" title="Lock/unlock automatic camera movement (C)">○ CAM</button>
+         Search (mounted by canvas/explore-ui.mjs), the four primary actions,
+         and a "More" menu for everything else. -->
+    <div class="input-bar hud-bar" role="toolbar" aria-label="Actions">
+      <div id="explore-slot" class="explore-slot"></div>
+      <button id="library-btn"   title="Open the library (L)" aria-haspopup="dialog">Library <kbd>L</kbd></button>
+      <button id="report-btn"    title="Show or hide the brief (F9)" aria-expanded="false">Brief <kbd>F9</kbd></button>
+      <button id="paint-hud-btn" title="Paint scene (P = paint, Shift+P = cycle strategy)">◆ PAINT</button>
+      <button id="cam-lock-btn"  aria-pressed="false" title="Lock/unlock automatic camera movement (C)">○ CAM</button>
+      <button id="more-btn"      aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">More ▴</button>
+
+      <div id="more-menu" class="more-menu" role="group" aria-label="More actions" hidden>
+        <div class="mm-hdr">View</div>
+        <button id="tour-btn">Guided tour <kbd>F6</kbd></button>
+        <button id="causal-btn">Cause → effect layout <kbd>F7</kbd></button>
+        <div class="mm-hdr">Keep</div>
+        <button id="save-btn">Save exploration <kbd>F2</kbd></button>
+        <button id="sessions-btn">Saved explorations <kbd>F8</kbd></button>
+        <button id="png-btn">Download image <kbd>F10</kbd></button>
+        <button id="bundle-btn">Download asset bundle</button>
+        <div class="mm-hdr">Search sources</div>
+        <div id="source-toggles" class="source-toggles" role="group" aria-label="Data sources"></div>
+        <div class="mm-hdr">Setup</div>
+        <button id="settings-btn" aria-haspopup="dialog">Connect a model</button>
+        <button id="voice-btn">Voice input <kbd>F1</kbd></button>
+        <button id="help-btn">Keyboard shortcuts <kbd>?</kbd></button>
+      </div>
     </div>
 
     <!-- ── Function key hints ────────────────────────────────────────── -->
     <div class="fnkey-bar" id="fnkey-bar" role="status" aria-label="Available keyboard shortcuts" aria-live="polite">
-      <span class="fnk"><em>F1</em> VOICE</span>
-      <span class="fnk"><em>F2</em> SAVE</span>
-      <span class="fnk"><em>F3</em> EXPAND</span>
-      <span class="fnk"><em>F4</em> CLEAR</span>
-      <span class="fnk"><em>DBL-CLICK</em> EXPAND NODE</span>
-      <span class="fnk"><em>CLICK</em> DETAIL</span>
-      <span class="fnk"><em>L</em> LIBRARY</span>
-      <span class="fnk"><em>F8</em> SESSIONS</span>
-      <span class="fnk fnk-right"><em>◎</em> LOG</span>
     </div>
 
   </div>
+
+  <!-- ── Keyboard shortcuts ──────────────────────────────────────────── -->
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="help-hdr"><span id="help-title">Keyboard shortcuts</span>
+      <form method="dialog"><button aria-label="Close shortcuts">✕</button></form></div>
+    <div class="help-grid">
+      <section><h3>Move</h3><dl>
+        <dt>Drag / scroll</dt><dd>Orbit / zoom</dd>
+        <dt>Right-drag</dt><dd>Pan</dd>
+        <dt>C</dt><dd>Stop the camera moving by itself</dd>
+        <dt>1 – 6</dt><dd>Isolate a cluster</dd>
+        <dt>F7</dt><dd>Cause → effect layout</dd></dl></section>
+      <section><h3>Nodes</h3><dl>
+        <dt>Click</dt><dd>Details</dd>
+        <dt>Tab or ]</dt><dd>Next node (Shift+Tab or [ for previous)</dd>
+        <dt>N</dt><dd>Next neighbour</dd>
+        <dt>F</dt><dd>Show only its neighbourhood</dd>
+        <dt>X</dt><dd>Pin</dd>
+        <dt>E or double-click</dt><dd>Add Wikidata neighbours</dd>
+        <dt>Esc</dt><dd>Back out: close, deselect, leave the graph</dd></dl></section>
+      <section><h3>Read</h3><dl>
+        <dt>L</dt><dd>Library</dd>
+        <dt>F9</dt><dd>Brief on or off</dd>
+        <dt>← →</dt><dd>Previous / next slide</dd>
+        <dt>F6</dt><dd>Guided tour</dd>
+        <dt>S / T</dt><dd>Colour by sentiment / tier</dd></dl></section>
+      <section><h3>Make</h3><dl>
+        <dt>G</dt><dd>Search or explore a topic</dd>
+        <dt>P</dt><dd>Paint this view (Shift+P changes style)</dd>
+        <dt>F2 / F8</dt><dd>Save / open saved explorations</dd>
+        <dt>F10</dt><dd>Download image</dd></dl></section>
+    </div>
+  </dialog>
 
   <!-- ── Library drawer ──────────────────────────────────────────────── -->
   <div id="library-wrap" class="library-wrap" role="dialog" aria-modal="true" aria-label="Local document library" aria-hidden="true">
@@ -179,7 +219,7 @@
     document.getElementById('log-toggle')?.addEventListener('click', function() {
       const bar  = document.getElementById('log-bar');
       const open = bar?.classList.toggle('hidden') === false;
-      this.setAttribute('aria-expanded', String(!open));
+      this.setAttribute('aria-expanded', String(open));
     });
     // Sync aria-hidden on drawers
     const _libWrap  = document.getElementById('library-wrap');

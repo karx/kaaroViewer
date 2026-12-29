@@ -139,6 +139,8 @@ document.addEventListener('detail:navigate', e => {
 });
 
 document.addEventListener('detail:pin', e => setNodeState(e.detail.qid, 'pinned'));
+document.addEventListener('detail:step', e => _cycleNode(e.detail.dir));
+document.addEventListener('detail:closed', () => { clearDim(); _isDimmed = false; _updateFnBar(); });
 document.getElementById('breadcrumb')?.addEventListener('bc:navigate',
   e => document.dispatchEvent(new CustomEvent('detail:navigate', { detail: { qid: e.detail.qid } })));
 

@@ -41,9 +41,11 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { fitCamera, pickQid } from './framing.mjs';
 
 let _renderer, _camera, _scene, _controls, _raycaster, _pointer;
 let _container;
+let _downAt = null;   // where the pointer went down, to tell a click from an orbit drag
 
 // ── Smooth camera animation state ─────────────────────────────────────────────
 let _camAnim = null;      // { fromPos, toPos, fromTarget, toTarget, t0, duration }
@@ -51,7 +53,10 @@ let _cameraLocked = false; // when true: all programmatic movement is suppressed
 
 function _easeInOutQuad(t) { return t < 0.5 ? 2*t*t : -1 + (4 - 2*t)*t; }
 
+const _reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 function _animateCameraTo(toPos, toTarget, duration = 550) {
+  if (_reducedMotion()) duration = 1;
   _camAnim = {
     fromPos:    _camera.position.clone(),
     toPos,
@@ -111,7 +116,15 @@ export function initScene(container) {
   _renderer.domElement.addEventListener('click',       _onClick);
   _renderer.domElement.addEventListener('dblclick',    _onDblClick);
   // User grabbing the camera cancels any in-flight programmatic animation
-  _renderer.domElement.addEventListener('pointerdown', () => { _camAnim = null; });
+  _renderer.domElement.addEventListener('pointerdown', e => {
+    _camAnim = null;
+    _downAt  = [e.clientX, e.clientY];
+  });
+  _renderer.domElement.addEventListener('pointerleave', () => _pointer.set(-9999, -9999));
+
+  // Focusable, so Tab can mean "next node" here and "next control" elsewhere
+  _renderer.domElement.tabIndex = 0;
+  _renderer.domElement.setAttribute('aria-label', 'Knowledge graph. Tab: next node. Escape: deselect, then leave the graph.');
 
   // Double-tap → expand node (iOS/Android don't fire dblclick reliably)
   let _lastTapAt = 0;
@@ -148,6 +161,27 @@ export function getScene()    { return _scene; }
 export function getCamera()   { return _camera; }
 export function getRenderer() { return _renderer; }
 export function getControls() { return _controls; }
+
+// ── Covered area ──────────────────────────────────────────────────────────────
+
+let _visibleFraction = () => 1;
+
+/** Tell the camera how much of the canvas height (from the top) is not under a panel. */
+export function setVisibleFraction(fn) { _visibleFraction = fn; }
+
+/** Direction from the look-at point to the camera — kept when reframing, so moves don't swirl. */
+function _viewDir() {
+  const v = _camera.position.clone().sub(_controls.target);
+  return v.lengthSq() < 1e-6 ? [0, 0.25, 1] : v.toArray();
+}
+
+function _flyToFit(points, dir, duration, distance = null) {
+  const { position, target } = fitCamera(points, dir, {
+    fov: _camera.fov, aspect: _camera.aspect, distance,
+    visible: Math.min(1, Math.max(0.3, _visibleFraction())),
+  });
+  _animateCameraTo(new THREE.Vector3(...position), new THREE.Vector3(...target), duration);
+}
 
 // ── Camera lock ───────────────────────────────────────────────────────────────
 
@@ -187,37 +221,27 @@ export function animateCameraTo(toPos, toTarget, duration = 600) {
 }
 
 /**
- * Smoothly frame a set of meshes by computing their bounding box and
- * positioning the camera at an appropriate distance along `fromDir`.
+ * Smoothly frame a set of meshes so all of them fit in the uncovered canvas.
  * No-op when camera is locked or when meshes is empty.
  *
  * @param {THREE.Object3D[]} meshes
- * @param {THREE.Vector3}    [fromDir]  camera offset direction (default: (0, 0.25, 1))
+ * @param {THREE.Vector3}    [fromDir]  camera offset direction (default: keep the current one)
  */
 export function frameNodes(meshes, fromDir = null) {
   if (_cameraLocked || !meshes.length) return;
-  const box    = new THREE.Box3();
-  meshes.forEach(m => box.expandByPoint(m.position));
-  const center = box.getCenter(new THREE.Vector3());
-  const size   = box.getSize(new THREE.Vector3());
-  const dist   = Math.max(size.x, size.y, size.z) * 0.8 + 6;
-  const dir    = fromDir ? fromDir.clone().normalize() : new THREE.Vector3(0, 0.25, 1).normalize();
-  const toPos  = center.clone().addScaledVector(dir, dist);
-  _animateCameraTo(toPos, center, 650);
+  _flyToFit(meshes.map(m => m.position.toArray()), fromDir?.toArray() ?? _viewDir(), 650);
 }
 
 /**
  * Smoothly move camera to look at a single world position from a set distance.
- * No-op when camera is locked.
+ * Keeps the current viewing direction. No-op when camera is locked.
  *
  * @param {number[]} position  [x, y, z]
  * @param {number}   distance  camera pull-back distance (default 14)
  */
 export function focusOn(position, distance = 14) {
   if (_cameraLocked) return;
-  const target = new THREE.Vector3(...position);
-  const toPos  = target.clone().add(new THREE.Vector3(0, distance * 0.3, distance));
-  _animateCameraTo(toPos, target, 520);
+  _flyToFit([position], _viewDir(), 520, distance);
 }
 
 // ── Event handlers ────────────────────────────────────────────────────────────
@@ -250,22 +274,18 @@ function _onPointerMove(e) {
 
 function _hitQid() {
   _raycaster.setFromCamera(_pointer, _camera);
-  const hits = _raycaster.intersectObjects(_scene.children, true);
-  if (!hits.length) return null;
-  let obj = hits[0].object;
-  while (obj && !obj.userData.qid) obj = obj.parent;
-  return obj?.userData?.qid ?? null;
+  return pickQid(_raycaster.intersectObjects(_scene.children, true));
 }
 
-function _onClick()    { const qid = _hitQid(); if (qid) _clickHandlers.forEach(fn => fn(qid)); }
+function _onClick(e) {
+  if (_downAt && Math.hypot(e.clientX - _downAt[0], e.clientY - _downAt[1]) > 6) return;
+  const qid = _hitQid(); if (qid) _clickHandlers.forEach(fn => fn(qid));
+}
 function _onDblClick() { const qid = _hitQid(); if (qid) _dblClickHandlers.forEach(fn => fn(qid)); }
 
 // Hover — called each frame from the render loop via addTick
 export function tickHover() {
-  _raycaster.setFromCamera(_pointer, _camera);
-  const hits = _raycaster.intersectObjects(_scene.children, true);
-  if (!hits.length) { _hoverHandlers.forEach(fn => fn(null)); return; }
-  let obj = hits[0].object;
-  while (obj && !obj.userData.qid) obj = obj.parent;
-  _hoverHandlers.forEach(fn => fn(obj?.userData?.qid ?? null));
+  const qid = _pointer.x < -1 ? null : _hitQid();
+  _renderer.domElement.style.cursor = qid ? 'pointer' : '';
+  _hoverHandlers.forEach(fn => fn(qid));
 }

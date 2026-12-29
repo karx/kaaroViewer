@@ -2,15 +2,17 @@
  * detail.mjs — Bloomberg Terminal–style entity detail panel.
  *
  * Ontology labels are full words (Person, Country, located in…).
- * Acronyms only for UI controls (F2 PIN, F3 XPND, F4 CLR).
+ * Button labels are words; the shortcut lives in the tooltip.
  *
  * Events dispatched on document:
  *   detail:navigate  { qid }
  *   detail:expand    { qid }
  *   detail:pin       { qid }
+ *   detail:step      { dir }   previous (-1) / next (1) node
+ *   detail:closed    { qid }   closed from the panel itself
  */
 
-import { getEntityStyle, colorToCSS } from '../ontology.mjs';
+import { getEntityStyle, colorToCSS, getRelStyle, resolveRelType } from '../ontology.mjs';
 import { getCrossDocEntities, getDocMeta } from '../pipeline/local-graph.mjs';
 
 let _panel      = null;
@@ -22,8 +24,14 @@ export function initDetail() {
   _backdrop = document.getElementById('detail-backdrop');
   if (!_panel) return;
   _panel.addEventListener('click', _handleClick);
+  _panel.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.dp-conn')) {
+      e.preventDefault();
+      _handleClick(e);
+    }
+  });
   // Tap backdrop to dismiss on mobile
-  _backdrop?.addEventListener('click', hideDetail);
+  _backdrop?.addEventListener('click', _requestClose);
 }
 
 export function showDetail(node, edges, graphGetNode) {
@@ -38,12 +46,13 @@ export function showDetail(node, edges, graphGetNode) {
   const style     = getEntityStyle(node.type ?? 'default');
   const typeLabel = style.label;
   const typeColor = colorToCSS(style.color);
-  const ts        = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
   // Source badge
   const src      = node._source ?? 'wikidata';
   const srcIcon  = node._sourceIcon ?? '◇';
   const srcLabel = { wikidata: 'Wikidata', liquipedia: 'Liquipedia', reddit: 'Reddit', youtube: 'YouTube', local: 'Local' }[src] ?? src;
+
+  const canExpand = /^Q\d+$/.test(node.qid) || !!node.wikidata;
 
   const connections = edges
     .map(e => {
@@ -55,6 +64,7 @@ export function showDetail(node, edges, graphGetNode) {
         label:    neighbor?.label ?? nQid,
         relLabel: e.relLabel || 'related to',
         type:     nType,
+        relColor: colorToCSS(getRelStyle(resolveRelType(e.pid)).color),
       };
     })
     .filter(c => c.label);
@@ -103,13 +113,15 @@ export function showDetail(node, edges, graphGetNode) {
     <div class="dp-terminal">
 
       <div class="dp-header" style="border-left:3px solid ${typeColor}">
-        <span class="dp-qid-code">${_esc(node.qid)}</span>
+        ${src === 'local' || src === 'explore' ? '' : `<span class="dp-qid-code">${_esc(node.qid)}</span>`}
         <span class="dp-type-label" style="color:${typeColor}">${_esc(typeLabel)}</span>
         <span class="dp-source-badge" data-src="${_esc(src)}">${srcIcon} ${_esc(srcLabel).toUpperCase()}</span>
         <div class="dp-header-actions">
-          <button class="dp-key-btn" data-action="pin"    title="Pin">F2 PIN</button>
-          <button class="dp-key-btn" data-action="expand" title="Expand">F3 XPND</button>
-          <button class="dp-key-btn dp-close-btn" data-action="close">F4 CLR</button>
+          <button class="dp-key-btn" data-action="prev" title="Previous node (Shift+Tab or [)" aria-label="Previous node">‹</button>
+          <button class="dp-key-btn" data-action="next" title="Next node (Tab or ])" aria-label="Next node">›</button>
+          <button class="dp-key-btn" data-action="pin" title="Pin or unpin (X)">Pin</button>
+          ${canExpand ? '<button class="dp-key-btn" data-action="expand" title="Add its Wikidata neighbours (E)">Expand</button>' : ''}
+          <button class="dp-key-btn dp-close-btn" data-action="close" title="Close (Esc)" aria-label="Close details">✕</button>
         </div>
       </div>
 
@@ -130,7 +142,7 @@ export function showDetail(node, edges, graphGetNode) {
           <span class="dp-val dp-val-desc">${_esc(node.description)}</span>
         </div>` : ''}
         ${node.metrics && Object.keys(node.metrics).length ? `
-        <div class="dp-section-hdr">─── metrics ───────────────</div>
+        <div class="dp-section-hdr">Metrics</div>
         ${Object.entries(node.metrics).slice(0, 6).map(([k, v]) => `
         <div class="dp-row">
           <span class="dp-key">${_esc(k)}</span>
@@ -141,29 +153,24 @@ export function showDetail(node, edges, graphGetNode) {
         ${wikiHtml}
         ${extHtml}
         <div class="dp-row">
-          <span class="dp-key">Fetched</span>
-          <span class="dp-val dp-val-dim">${ts} UTC${node._enriched ? ' · enriched' : ''}</span>
-        </div>
-        <div class="dp-row">
           <span class="dp-key">Connections</span>
           <span class="dp-val dp-val-orange">${connections.length}</span>
         </div>
       </div>
 
       ${connections.length ? `
-        <div class="dp-section-hdr">─── connections ───────────────</div>
+        <div class="dp-section-hdr">Connections</div>
         <ul class="dp-conn-list">
           ${connections.map(c => `
-            <li class="dp-conn" data-action="navigate" data-qid="${_esc(c.qid)}">
+            <li class="dp-conn" role="button" tabindex="0" data-action="navigate" data-qid="${_esc(c.qid)}">
               <span class="dp-conn-type">${_esc(c.type)}</span>
-              <span class="dp-conn-rel">${_esc(c.relLabel)}</span>
+              <span class="dp-conn-rel" style="--rel:${c.relColor}">${_esc(c.relLabel)}</span>
               <span class="dp-conn-label">${_esc(c.label)}</span>
             </li>
           `).join('')}
         </ul>
-      ` : `<div class="dp-empty-msg">&gt; No connections loaded yet<br>&gt; Press F3 XPND to expand</div>`}
+      ` : `<div class="dp-empty-msg">No connections yet.${canExpand ? ' Press E to add its Wikidata neighbours.' : ''}</div>`}
 
-      <div class="dp-footer">kaaroViewer  ·  ${_esc(srcLabel)}  ·  ${_esc(node.qid)}</div>
     </div>
   `;
 
@@ -206,8 +213,8 @@ function _showVaultDetail(node, edges, graphGetNode) {
         <span class="dp-type-label">garden note</span>
         <span class="dp-source-badge" data-src="vault">◈ GARDEN</span>
         <div class="dp-header-actions">
-          <button class="dp-key-btn" data-action="pin"   title="Pin">F2 PIN</button>
-          <button class="dp-key-btn dp-close-btn" data-action="close">F4 CLR</button>
+          <button class="dp-key-btn" data-action="pin"   title="Pin">Pin</button>
+          <button class="dp-key-btn dp-close-btn" data-action="close" aria-label="Close details">✕</button>
         </div>
       </div>
 
@@ -232,10 +239,10 @@ function _showVaultDetail(node, edges, graphGetNode) {
       </div>
 
       ${connections.length ? `
-        <div class="dp-section-hdr">─── linked notes ───────────────</div>
+        <div class="dp-section-hdr">Linked notes</div>
         <ul class="dp-conn-list">
           ${connections.map(c => `
-            <li class="dp-conn" data-action="navigate" data-qid="${_esc(c.id)}">
+            <li class="dp-conn" role="button" tabindex="0" data-action="navigate" data-qid="${_esc(c.id)}">
               <span class="dp-conn-rel">→</span>
               <span class="dp-conn-label">${_esc(c.label)}</span>
             </li>
@@ -266,11 +273,19 @@ export function hideDetail() {
 
 export function getCurrentQid() { return _currentQid; }
 
+/** Hide, and let the host clear its selection state too. */
+function _requestClose() {
+  const qid = _currentQid;
+  hideDetail();
+  document.dispatchEvent(new CustomEvent('detail:closed', { detail: { qid } }));
+}
+
 function _handleClick(e) {
   const t = e.target.closest('[data-action]');
   if (!t) return;
   const a = t.dataset.action;
-  if (a === 'close')    return hideDetail();
+  if (a === 'close')    return _requestClose();
+  if (a === 'prev' || a === 'next') return document.dispatchEvent(new CustomEvent('detail:step', { detail: { dir: a === 'next' ? 1 : -1 } }));
   if (a === 'expand')   return document.dispatchEvent(new CustomEvent('detail:expand',   { detail: { qid: _currentQid } }));
   if (a === 'pin')      return document.dispatchEvent(new CustomEvent('detail:pin',      { detail: { qid: _currentQid } }));
   if (a === 'navigate') return document.dispatchEvent(new CustomEvent('detail:navigate', { detail: { qid: t.dataset.qid } }));

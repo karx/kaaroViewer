@@ -10,7 +10,6 @@
  *   4. 'metric-arc'               — population/employees on log₁₀ scale
  *   5. 'sentiment-ring'           — polarity aura (positive/negative/contested)
  *   6. 'tier-wireframe'           — wireframe overlay for spine/hub nodes
- *   7. 'local-ring'               — square ring for library-doc nodes
  *   8. 'tag-dot-{n}'              — small orbital dots for occupations/industry/continent
  *   9. (label sprite)             — canvas sprite with rich metadata rows
  *
@@ -107,6 +106,7 @@ export function buildNodeGroup(node) {
   group.userData.qid       = node.qid;
   group.userData.type      = node.type;
   group.userData.radius    = r;
+  group.userData.tier      = tier;
   group.userData.baseScale = TIER_SCALE[tier] ?? 1.0;
   group.scale.setScalar(group.userData.baseScale);
 
@@ -193,18 +193,6 @@ export function buildNodeGroup(node) {
     halo.name = 'anchor-halo';
     halo.rotation.x = Math.PI / 2;
     group.add(halo);
-  }
-
-  // ── Stage 7: Local-source ring ─────────────────────────────────────────────
-  //  Square ring (4-sided RingGeometry rotated 45°) for library-doc nodes.
-  if (node._source === 'local') {
-    const sq = new THREE.Mesh(
-      new THREE.RingGeometry(r * 1.42, r * 1.52, 4),
-      new THREE.MeshBasicMaterial({ color: 0x00ff66, side: THREE.DoubleSide, transparent: true, opacity: 0.50, depthWrite: false })
-    );
-    sq.name = 'local-ring';
-    sq.rotation.z = Math.PI / 4;
-    group.add(sq);
   }
 
   // ── Stage 8: Tag dots — occupation / industry / continent ─────────────────
@@ -354,77 +342,52 @@ function _shortenLabel(display) {
 
 // ── Label sprite ──────────────────────────────────────────────────────────────
 //
-//  Canvas layout (512 × 208):
-//   Row 0  (y=20)   source badge left  |  tier badge right
-//   Row 1  (y=46)   type label (orange)
-//   Row 2  (y=92)   entity name (large, primary)
-//   Row 3  (y=120)  temporal line   e.g. "1869–1948  ·  79y"  or  "est. 1998"
-//   Row 4  (y=144)  metric / tag    e.g. "pop. 1.5B"  or  "writer · politician"
-//   Row 5  (y=166)  id / QID (dim)
+//  Canvas layout (512 × 140):
+//   Row 1  type label (orange)
+//   Row 2  entity name (large, primary)
+//   Row 3  temporal line   e.g. "1869–1948  ·  79y"  or  "est. 1998"
+//   Row 4  metric / tag    e.g. "pop. 1.5B"  or  "writer · politician"
+//
+//  Size and visibility are managed per frame by tickLabels() in nodes.mjs.
+
+export const LABEL_W = 4.4;
+export const LABEL_H = LABEL_W * 140 / 512;
 
 function _buildLabel(node, style, tier, r) {
   const canvas  = document.createElement('canvas');
   canvas.width  = 512;
-  canvas.height = 208;
+  canvas.height = 140;
   const ctx     = canvas.getContext('2d');
-  const isLocal = node._source === 'local';
-
-  // Helpers
-  const mid = 256;
+  const mid     = 256;
   ctx.textAlign    = 'center';
   ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor  = '#000';
+  ctx.shadowBlur   = 8;
 
-  // Row 0 — source badge
-  ctx.font      = 'bold 14px "Courier New", monospace';
-  ctx.fillStyle = isLocal ? '#00ff66' : '#222200';
-  ctx.textAlign = 'left';
-  ctx.fillText(isLocal ? '◆ LOCAL' : '◇ WD', 14, 20);
+  ctx.font      = 'bold 20px "Courier New", monospace';
+  ctx.fillStyle = '#ff8833';
+  ctx.fillText(style.label.toUpperCase(), mid, 24);
 
-  // Tier badge (right)
-  if (tier && tier !== 'primary') {
-    const TIER_CLR = { spine: '#ff6600', secondary: '#445544', context: '#222200', insight: '#cccccc' };
-    ctx.fillStyle = TIER_CLR[tier] ?? '#445544';
-    ctx.textAlign = 'right';
-    ctx.fillText(tier.toUpperCase(), 498, 20);
-  }
-
-  // Row 1 — type label
-  ctx.textAlign = 'center';
-  ctx.font      = 'bold 18px "Courier New", monospace';
-  ctx.fillStyle = '#ff6600';
-  ctx.fillText(getEntityStyle(node.type ?? 'default').label.toUpperCase(), mid, 46);
-
-  // Row 2 — entity name
   const display = (node.label ?? node.qid ?? '').toUpperCase();
   const short   = _shortenLabel(display);
-  ctx.font        = 'bold 30px "Courier New", monospace';
-  ctx.shadowColor = '#000';
-  ctx.shadowBlur  = 10;
-  ctx.fillStyle   = '#e8e0c8';
-  ctx.fillText(short, mid, 92);
-  ctx.shadowBlur  = 0;
+  ctx.font      = 'bold 33px "Courier New", monospace';
+  ctx.fillStyle = '#f4ecd4';
+  ctx.fillText(short, mid, 62);
+  const textWidth = ctx.measureText(short).width;
 
-  // Row 3 — temporal line
   const tLine = _formatTemporal(node.temporal);
   if (tLine) {
-    const tColor = _temporalActive(node.temporal) ? '#00ccff' : '#ffaa00';
-    ctx.font      = '14px "Courier New", monospace';
-    ctx.fillStyle = tColor;
-    ctx.fillText(tLine, mid, 120);
+    ctx.font      = '18px "Courier New", monospace';
+    ctx.fillStyle = _temporalActive(node.temporal) ? '#00ccff' : '#ffaa00';
+    ctx.fillText(tLine, mid, 92);
   }
 
-  // Row 4 — metric or occupation tags
   const mLine = _formatMetric(node.metrics) || _formatTags(node.profile);
   if (mLine) {
-    ctx.font      = '13px "Courier New", monospace';
-    ctx.fillStyle = '#888877';
-    ctx.fillText(mLine, mid, 144);
+    ctx.font      = '17px "Courier New", monospace';
+    ctx.fillStyle = '#aaaa99';
+    ctx.fillText(mLine, mid, 118);
   }
-
-  // Row 5 — QID / id
-  ctx.font      = '13px "Courier New", monospace';
-  ctx.fillStyle = '#334433';
-  ctx.fillText(isLocal ? (node.qid ?? '') : (node.qid ?? ''), mid, 166);
 
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
@@ -432,8 +395,10 @@ function _buildLabel(node, style, tier, r) {
       transparent: true, depthWrite: false, sizeAttenuation: true,
     })
   );
-  sprite.scale.set(4.4, 1.6, 1);
-  sprite.position.y = -(r + 0.90);
+  sprite.name = 'label';
+  sprite.userData = { top: r + 0.25, textFraction: Math.min(1, textWidth / 512) };
+  sprite.scale.set(LABEL_W, LABEL_H, 1);
+  sprite.position.y = -(r + 0.25 + LABEL_H / 2);
   return sprite;
 }
 

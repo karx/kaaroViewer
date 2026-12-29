@@ -6,7 +6,7 @@
  *          left                      center                    right
  *
  * Algorithm:
- *   1. Build directed adjacency from graph edges
+ *   1. Drop the edges that close a loop (layering.mjs)
  *   2. Topological layering: nodes with no incoming edges = layer 0
  *   3. Assign X by layer, Y by order within layer (spread evenly)
  *   4. Animate smoothly from current to target positions
@@ -17,7 +17,8 @@
 import { graph }              from '../pipeline/graph.mjs';
 import { updateNodePosition } from './nodes.mjs';
 import { syncEdgePositions }  from './edges.mjs';
-import { getPosition, setPosition } from './layout.mjs';
+import { getPosition, setPosition, stopForceRelax } from './layout.mjs';
+import { computeLayers }      from './layering.mjs';
 import { log }                from '../logger.mjs';
 
 let _isCausal  = false;
@@ -26,16 +27,24 @@ const _savedPositions = new Map(); // store original positions for toggle-back
 
 export function isCausalMode() { return _isCausal; }
 
+/** Forget the mode and saved positions — call when the graph is replaced. */
+export function resetCausalLayout() {
+  if (_animRafId !== null) { cancelAnimationFrame(_animRafId); _animRafId = null; }
+  _isCausal = false;
+  _savedPositions.clear();
+}
+
 /**
  * Toggle between force-directed and causal flow layout.
  */
 export function toggleCausalLayout() {
+  stopForceRelax();
   if (_isCausal) {
     _restorePositions();
     _isCausal = false;
     log('SYSTEM', 'layout: force-directed');
   } else {
-    _applyCausalLayout();
+    if (!_applyCausalLayout()) return;
     _isCausal = true;
     log('SYSTEM', 'layout: causal flow (L→R)');
   }
@@ -45,7 +54,7 @@ function _applyCausalLayout() {
   const nodeIds = [...graph.nodes.keys()];
   if (nodeIds.length < 3) {
     log('SYSTEM', 'causal layout requires ≥3 nodes');
-    return;
+    return false;
   }
 
   // Save current positions for toggle-back
@@ -55,48 +64,7 @@ function _applyCausalLayout() {
     if (pos) _savedPositions.set(id, [...pos]);
   }
 
-  // ── Build directed adjacency ────────────────────────────────────────────
-  const incoming = new Map(nodeIds.map(id => [id, []]));
-  const outgoing = new Map(nodeIds.map(id => [id, []]));
-
-  for (const edge of graph.edges.values()) {
-    if (incoming.has(edge.to)) incoming.get(edge.to).push(edge.from);
-    if (outgoing.has(edge.from)) outgoing.get(edge.from).push(edge.to);
-  }
-
-  // ── Assign layers via BFS from roots ────────────────────────────────────
-  const layer = new Map();
-  const roots = nodeIds.filter(id => incoming.get(id).length === 0);
-
-  // If no roots (all have incoming), pick nodes with min incoming as roots
-  if (roots.length === 0) {
-    const minIn = Math.min(...nodeIds.map(id => incoming.get(id).length));
-    roots.push(...nodeIds.filter(id => incoming.get(id).length === minIn));
-  }
-
-  // BFS to assign layers
-  const queue = [];
-  for (const r of roots) {
-    layer.set(r, 0);
-    queue.push(r);
-  }
-
-  while (queue.length > 0) {
-    const cur = queue.shift();
-    const curLayer = layer.get(cur);
-    for (const next of (outgoing.get(cur) ?? [])) {
-      const existing = layer.get(next);
-      if (existing === undefined || existing < curLayer + 1) {
-        layer.set(next, curLayer + 1);
-        queue.push(next);
-      }
-    }
-  }
-
-  // Assign unvisited nodes to layer 0
-  for (const id of nodeIds) {
-    if (!layer.has(id)) layer.set(id, 0);
-  }
+  const layer = computeLayers(nodeIds, graph.edges.values());
 
   // ── Group by layer ──────────────────────────────────────────────────────
   const layers = new Map(); // layerNum → [nodeId]
@@ -122,6 +90,7 @@ function _applyCausalLayout() {
 
   // ── Animate to target positions ─────────────────────────────────────────
   _animateToTargets(targets, 60);
+  return true;
 }
 
 function _restorePositions() {
@@ -136,7 +105,11 @@ function _animateToTargets(targets, frames) {
   const speed = 1 / frames;
 
   function step() {
-    if (remaining-- <= 0) { _animRafId = null; return; }
+    if (remaining-- <= 0) {
+      _animRafId = null;
+      document.dispatchEvent(new CustomEvent('kaaro:layout-settled'));
+      return;
+    }
 
     for (const [id, target] of targets) {
       const current = getPosition(id);

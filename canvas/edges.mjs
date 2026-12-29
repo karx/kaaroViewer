@@ -10,9 +10,10 @@
 import * as THREE from 'three';
 import { resolveRelType, getRelStyle } from '../ontology.mjs';
 import { getScene } from './scene.mjs';
-import { getNodeMesh } from './nodes.mjs';
+import { getNodeMesh, getNodeState, isDimmedState } from './nodes.mjs';
 
-const _edges = new Map(); // edgeKey → { line, glow, arrow }
+const _edges = new Map(); // edgeKey → { line, glow, arrow, rel }
+let   _hiddenRels = new Set();
 
 export function addEdgeLine(edge) {
   const key = `${edge.from}→${edge.to}→${edge.pid}`;
@@ -28,7 +29,8 @@ export function addEdgeLine(edge) {
 
   // ── Primary line ──────────────────────────────────────────────────────────
   // weight 1→0.35  2→0.48  3→0.60  4→0.73  5→0.87
-  const opacity = 0.22 + weight * 0.13;
+  // Insight evidence links are secondary to the authored relationships.
+  const opacity = (0.22 + weight * 0.13) * (relType === 'reveals' ? 0.45 : 1);
 
   const pts = [fromMesh.position.clone(), toMesh.position.clone()];
   const line = new THREE.Line(
@@ -81,7 +83,30 @@ export function addEdgeLine(edge) {
     _orientArrow(arrow, fromMesh.position, toMesh.position);
   }
 
-  _edges.set(key, { line, glow, arrow });
+  for (const part of [line, glow, arrow]) if (part) part.material.userData.base = part.material.opacity;
+  _edges.set(key, { line, glow, arrow, rel: relType });
+}
+
+/** Relationship types the user has switched off in the legend. */
+export function setHiddenRels(rels) { _hiddenRels = new Set(rels); }
+
+/**
+ * Per-frame: hide filtered types, fade links that aren't about the isolated or
+ * selected nodes, and stop arrowheads ballooning next to the camera.
+ */
+export function tickEdges(camera, focusQid = null) {
+  for (const { line, glow, arrow, rel } of _edges.values()) {
+    const { from, to } = line.userData;
+    const visible = !_hiddenRels.has(rel);
+    const fade = isDimmedState(getNodeState(from)) || isDimmedState(getNodeState(to)) ? 0.12
+               : focusQid && from !== focusQid && to !== focusQid ? 0.4 : 1;
+    for (const part of [line, glow, arrow]) {
+      if (!part) continue;
+      part.visible = visible;
+      part.material.opacity = part.material.userData.base * fade;
+    }
+    if (arrow) arrow.scale.setScalar(Math.min(1, camera.position.distanceTo(arrow.position) / 18));
+  }
 }
 
 /** Sync edge positions (and arrow orientation) after nodes have moved. */

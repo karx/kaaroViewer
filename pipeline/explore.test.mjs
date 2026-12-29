@@ -190,4 +190,11 @@ describe('explore()', () => {
     try { localStorage.removeItem('kv.llm'); localStorage.removeItem('gemini_api_key'); } catch {}
     await expect(explore('no llm')).rejects.toThrow(/No LLM provider/);
   });
+
+  it('fails at once, with a code the UI can act on, when no LLM is configured', async () => {
+    if (typeof window !== 'undefined') delete window.kaaro_llm;
+    const t0 = Date.now();
+    await expect(explore('no llm', { retries: 3 })).rejects.toMatchObject({ code: 'NO_LLM' });
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
 });
