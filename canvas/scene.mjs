@@ -175,9 +175,9 @@ function _viewDir() {
   return v.lengthSq() < 1e-6 ? [0, 0.25, 1] : v.toArray();
 }
 
-function _flyToFit(points, dir, duration, distance = null) {
+function _flyToFit(points, dir, duration, distance = null, focus = null) {
   const { position, target } = fitCamera(points, dir, {
-    fov: _camera.fov, aspect: _camera.aspect, distance,
+    fov: _camera.fov, aspect: _camera.aspect, distance, focus,
     visible: Math.min(1, Math.max(0.3, _visibleFraction())),
   });
   _animateCameraTo(new THREE.Vector3(...position), new THREE.Vector3(...target), duration);
@@ -226,10 +226,11 @@ export function animateCameraTo(toPos, toTarget, duration = 600) {
  *
  * @param {THREE.Object3D[]} meshes
  * @param {THREE.Vector3}    [fromDir]  camera offset direction (default: keep the current one)
+ * @param {string|null}      [focus]    story-beat focus: 'wide' pulls back, 'tight' moves in
  */
-export function frameNodes(meshes, fromDir = null) {
+export function frameNodes(meshes, fromDir = null, focus = null) {
   if (_cameraLocked || !meshes.length) return;
-  _flyToFit(meshes.map(m => m.position.toArray()), fromDir?.toArray() ?? _viewDir(), 650);
+  _flyToFit(meshes.map(m => m.position.toArray()), fromDir?.toArray() ?? _viewDir(), 650, null, focus);
 }
 
 /**

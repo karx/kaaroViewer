@@ -9,6 +9,22 @@ const norm  = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); 
 const MIN_DIST = 9;
 const MAX_DIST = 150;
 const PAD      = 2.4;   // world units reserved around each node for rings + label
+const MIN_TIGHT_DIST = 5; // a tight beat may move closer than the normal fit floor
+
+/**
+ * Story-beat camera focus. `wide` pulls back, `tight` moves in; a missing or
+ * unknown value keeps the plain fit. Multiplies the fitted distance, so it
+ * composes with the panel-aware fit instead of replacing it.
+ */
+export const FOCUS_DISTANCE_SCALE = { wide: 1.35, tight: 0.62 };
+
+export function normalizeFocus(focus) {
+  return focus === 'wide' || focus === 'tight' ? focus : null;
+}
+
+export function focusDistanceScale(focus) {
+  return FOCUS_DISTANCE_SCALE[normalizeFocus(focus)] ?? 1;
+}
 
 /**
  * Place a camera that looks along -dir and keeps every point on screen.
@@ -20,9 +36,10 @@ const PAD      = 2.4;   // world units reserved around each node for rings + lab
  * @param {number}     o.aspect
  * @param {number}    [o.visible=1]  fraction of the canvas height, from the top, not covered by a panel
  * @param {number}    [o.distance]   fixed distance (skips the fit)
+ * @param {string|null} [o.focus]    story-beat focus: 'wide' | 'tight' | anything else (neutral)
  * @returns {{ position:number[], target:number[], distance:number }}
  */
-export function fitCamera(points, dir, { fov, aspect, visible = 1, distance = null }) {
+export function fitCamera(points, dir, { fov, aspect, visible = 1, distance = null, focus = null }) {
   const lo = [0, 1, 2].map(i => Math.min(...points.map(p => p[i])));
   const hi = [0, 1, 2].map(i => Math.max(...points.map(p => p[i])));
   const center = lo.map((v, i) => (v + hi[i]) / 2);
@@ -45,6 +62,10 @@ export function fitCamera(points, dir, { fov, aspect, visible = 1, distance = nu
       dist = Math.max(dist, z + x / (tan * aspect), depth + y / (tan * visible));
     }
     dist = Math.min(dist, MAX_DIST);
+    const scale = focusDistanceScale(focus);
+    if (scale !== 1) {
+      dist = Math.min(Math.max(dist * scale, Math.min(MIN_TIGHT_DIST, dist)), MAX_DIST);
+    }
   }
 
   // Slide the view down so the content is centred in the uncovered part.

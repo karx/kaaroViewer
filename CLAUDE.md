@@ -60,10 +60,13 @@ Domain-specific profiles (Legal, Toolkit, Academic, Reflective/Essay) are in SKI
 
 ### Extending the ontology
 
-Update all three in the same commit:
+Update all of these in the same commit:
 1. `VALID_TYPES` / `VALID_RELS` in `.claude/hooks/validate-library-json.py` — canonical source
 2. `sop-reference.md` — semantic + visual explanation for encoders
-3. Canvas renderer — wire the new type/rel into the geometry/style switch
+3. `ontology.mjs` (`ENTITY_TYPES` / `REL_TYPES`) and, for node types, `TYPE_GEOMETRY` in `canvas/node-factory.mjs`
+4. The copied rel list in `.claude/skills/visualize/SKILL.md` Step 2b
+
+`ontology.test.mjs` checks that these agree.
 
 Never add a value to only one of these three.
 
