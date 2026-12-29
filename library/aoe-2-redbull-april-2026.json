@@ -63,7 +63,7 @@
       "nodes":     ["theviper", "visa-crisis", "lcq"],
       "narration": "March 28, 2026 — four days before group stages — Red Bull runs an emergency Replacement Qualifier featuring TheViper, Barles, and Lewis. TheViper, statistically the most decorated player in AoE2 history, had uncharacteristically failed to qualify through both the Ranked Ladder and the 97-player LCQ. He storms through the emergency bracket 2-0 in match record, winning razor-thin 3-2 sets against Barles and Lewis to claim the final spot. The GOAT enters Londinium through the back door.",
       "tension":   "medium",
-      "focus":     "character"
+      "focus":     "tight", "focus_note":     "character"
     },
     {
       "id":        "beat-5-hera",
@@ -72,7 +72,7 @@
       "nodes":     ["mr-yo", "hearttt", "mbl", "empire-wars", "captains-mode", "rb-gaming-sphere"],
       "narration": "Inside the Red Bull Gaming Sphere, Hera dominates Group A with a flawless 3-0 match record. He dismantles Hearttt 3-0, grinds MbL 3-2 across five maps, and defeats Mr_Yo 3-1 — including a metagame clinic where he cold-reads Yo's Mapuche draft and exposes the Kona's low pierce armor. Paradoxically, Hera reports 'not feeling a single nerve' in the studio environment, worried the clinical calm is suppressing his flow state before the real crescendo.",
       "tension":   "high",
-      "focus":     "character"
+      "focus":     "tight", "focus_note":     "character"
     },
     {
       "id":        "beat-6-score",
@@ -81,7 +81,7 @@
       "nodes":     ["hera", "mr-yo", "empire-wars"],
       "narration": "The Hera vs. Mr_Yo Tatars/Magyars game on Stonefront crawls past the one-hour mark. Recognizing a military breakthrough is impossible against Yo's entrenched hilltop defenses, Hera pivots entirely — optimizing map exploration, banking resources, and constructing cheap buildings to manipulate the score algorithm. At exactly 75 minutes, the game engine halts and awards Hera a Score Victory. The community erupts: Reddit celebrates the tension while purists condemn the anti-climax. Hera himself states: 'I think it's more interesting if it's not decided on score.'",
       "tension":   "high",
-      "focus":     "tension"
+      "focus":     "tight", "focus_note":     "tension"
     },
     {
       "id":        "beat-7-odeon",
@@ -99,7 +99,7 @@
       "nodes":     ["hera", "theviper", "marinelord", "wam01", "aoe2-de", "aoe4"],
       "narration": "April 6. 3,000 fans fill the Royal Albert Hall. A 40-piece live orchestra performs the Age of Empires soundtrack in real-time, dynamically responding to the on-screen cavalry charges and siege escalations. Hera and TheViper face off in the AoE2 Grand Final — a Bo9 clash between the dominant Canadian and the legendary Norwegian GOAT, the crowd finally delivering the adrenaline Hera had been missing all week. MarineLorD battles Wam01 for the AoE4 crown. For the first time in esports history, a Grand Final plays out under a swelling symphony at a venue synonymous with classical royalty.",
       "tension":   "climax",
-      "focus":     "character"
+      "focus":     "wide", "focus_note":     "character"
     },
     {
       "id":        "beat-9-aoe4",
@@ -108,7 +108,7 @@
       "nodes":     ["wam01", "vortix", "1puppypaw", "aoe4", "road-to-wololo"],
       "narration": "The AoE4 bracket crystallizes MarineLorD's reputation as the most structurally precise player in the field. Despite 1puppypaw's unpredictable wildcard energy — a direct consequence of Anotand's visa denial — MarineLorD calmly dismantles each opponent, adapting his civilization selection across Golden Horde, French, and Malians to exploit every map-specific asymmetry. The $40,000 AoE4 pool becomes a showcase of how methodical preparation outlasts improvisation.",
       "tension":   "medium",
-      "focus":     "character"
+      "focus":     "tight", "focus_note":     "character"
     },
     {
       "id":        "beat-10-horizon",

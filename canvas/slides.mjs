@@ -219,6 +219,7 @@ function _buildSlides(doc) {
       title: beat.title,
       beatIdx: i,
       beat,
+      focus: beat.focus ?? null,
       frameNodes: [beat.node, ...(beat.nodes ?? [])].filter(Boolean),
     });
   });
@@ -696,9 +697,9 @@ function _setActive(n) {
   if (!slide) return;
   if (_title) _title.textContent = slide.title ?? '';
   if (slide.frameNodes?.length) {
-    document.dispatchEvent(new CustomEvent('slides:frame', { detail: { nodeIds: slide.frameNodes, slideIdx: n } }));
+    document.dispatchEvent(new CustomEvent('slides:frame', { detail: { nodeIds: slide.frameNodes, slideIdx: n, focus: slide.focus ?? null } }));
   } else {
-    document.dispatchEvent(new CustomEvent('slides:frame', { detail: { nodeIds: [], slideIdx: n } }));
+    document.dispatchEvent(new CustomEvent('slides:frame', { detail: { nodeIds: [], slideIdx: n, focus: null } }));
   }
 
   // If this slide has a painted scene, restore its canonical projection

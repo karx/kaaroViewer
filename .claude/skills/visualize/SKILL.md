@@ -95,10 +95,12 @@ governs · membership · leadership · employment · ownership ·
 creation · location · competes · association · qualifies ·
 features · broadcasts · temporal · reveals · default ·
 implements · supersedes · permits · prohibits ·
-derives_from · achieves · cites · contradicts
+derives_from · achieves · cites · contradicts ·
+transforms · updates · contains · visualizes · underpins · simplifies ·
+education
 ```
 
-If the relationship you want to encode is not in this list, do **not** invent a new rel. Either pick the closest match (most abstract-to-concrete fallbacks: `enables` for facilitation, `association` for thematic link) or extend the ontology (see the **Extending the ontology** section below).
+If the relationship you want to encode is not in this list, do **not** invent a new rel. Name what the edge actually says and pick the **most specific** rel that fits — read the SOP table row by row before settling. Do **not** fall back on `enables`: it already dominates several library briefs, and the validator warns when one rel carries 50% or more of a brief's edges. Use `enables` only when A genuinely makes B possible. When the link is real but no specific rel fits, use `association` and put the precise verb in `label`. If the missing relationship is a genuinely distinct structural one, extend the ontology (see the **Extending the ontology** section below).
 
 Other rules:
 - `weight` 1–5. Most edges are 2–3. Causal/structural edges 4–5 (max 20% of total).
@@ -132,6 +134,8 @@ Tension arc pattern:
 ```
 low (setup) → low → medium → medium → high → high → climax → medium → low (response/open end)
 ```
+
+`focus` must be exactly `"wide"` (sector-level, zoomed out — the camera pulls back) or `"tight"` (individual or incident, zoomed in — the camera moves in). Any other value is framed neutrally and raises a validator warning. Keep a finer label, if useful, in the optional `focus_note`.
 
 Narration requirements:
 - 2–4 sentences. Present tense. Name specific entities.
@@ -349,13 +353,15 @@ Use this checklist when the source is a LinkedIn post, blog essay, or reflective
 
 The graph vocabulary — node `type`, edge `rel`, `tier`, `sentiment`, `tension`, insight `type`, `tone` — is an **authoritative, single-source** enum. It lives in one place and is mirrored elsewhere. The validator (`.claude/hooks/validate-library-json.py`) holds the canonical sets; `sop-reference.md` holds the visual/semantic explanation. These must stay in lock-step.
 
-**Before inventing a new value**, check whether an existing one fits. Most "new" relationships collapse into `enables`, `association`, `derives_from`, or `causes`. Only extend when the missing value represents a genuinely distinct structural relationship the renderer needs to treat differently.
+**Before inventing a new value**, check whether an existing one fits. Most "new" relationships collapse into a specific existing rel such as `association`, `derives_from`, `causes`, `creation`, or `governs` — check those before reaching for `enables`. Only extend when the missing value represents a genuinely distinct structural relationship the renderer needs to treat differently.
 
 **To add a new value**, update all three in the same commit:
 
 1. **Validator** — add the value to the corresponding `VALID_*` set in `.claude/hooks/validate-library-json.py`. The enum is the source of truth; nothing else is.
 2. **SOP reference** — add a row to the matching table in `sop-reference.md` so future encodings (and the kaaroViewer renderer) know how to display it. For edge rels, specify direction and weight convention. For node types, specify geometry + colour so the three.js layer has somewhere to hang behaviour.
-3. **Renderer** (only if adding a node `type` or edge `rel` with novel visual semantics) — wire the new type/rel into the canvas geometry/style switch. Without this step, the validator accepts it but it renders as `default`.
+3. **Renderer** — add the node `type` to `ENTITY_TYPES` in `ontology.mjs` (colour, radius, label) and to `TYPE_GEOMETRY` in `canvas/node-factory.mjs` (shape); add the edge `rel` to `REL_TYPES` in `ontology.mjs`. Also add any new rel to the copied list in Step 2b of this skill. Without this step, the validator accepts it but it renders as `default`.
+
+`ontology.test.mjs` fails when the validator, `ontology.mjs`, `sop-reference.md`, the Step 2b list in this skill, or `TYPE_GEOMETRY` disagree, so update them together.
 
 **Never** add a value silently. A rel that validates but has no SOP row or no renderer branch is a latent bug — the next encoder will use it and produce inconsistent visuals.
 

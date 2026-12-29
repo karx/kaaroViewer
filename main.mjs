@@ -1133,13 +1133,13 @@ document.addEventListener('keydown', e => {
 
 // Slides active-slide changed → frame the slide's node set (without closing slides)
 document.addEventListener('slides:frame', e => {
-  const { nodeIds } = e.detail ?? {};
+  const { nodeIds, focus } = e.detail ?? {};
   clearDim();
   if (!nodeIds?.length) return;
   dimAllExcept(nodeIds);
   const meshes = nodeIds.map(q => getNodeMesh(q)).filter(Boolean);
   if (meshes.length) {
-    frameNodes(meshes);   // same viewing angle: only the painted scenes own a camera angle
+    frameNodes(meshes, null, focus ?? null);   // same viewing angle: only the painted scenes own a camera angle
   }
 });
 
@@ -1228,14 +1228,14 @@ document.addEventListener('explore:node-update', e => {
 
 // Fly camera to a story beat's node set — dim all non-beat nodes
 document.addEventListener('report:beat-frame', e => {
-  const { nodeIds } = e.detail ?? {};
+  const { nodeIds, focus } = e.detail ?? {};
   if (!nodeIds?.length) return;
   hideReport();
   updateFnBar();
   clearDim();
   dimAllExcept(nodeIds);
   const meshes = nodeIds.map(q => getNodeMesh(q)).filter(Boolean);
-  if (meshes.length) frameNodes(meshes);
+  if (meshes.length) frameNodes(meshes, null, focus ?? null);
   const primaryQid = nodeIds.find(q => graph.hasNode(q));
   if (primaryQid) focusEntity(primaryQid, { frame: false });
 });

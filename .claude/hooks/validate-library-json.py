@@ -45,6 +45,8 @@ VALID_TYPES = {
     'ruling', 'regulation',
     # Technical knowledge
     'algorithm', 'standard', 'dataset', 'model',
+    # Technical systems (engineering / PKM / infra docs)
+    'framework', 'tool', 'process', 'system', 'hardware', 'prompt',
 }
 
 VALID_RELS = {
@@ -55,6 +57,10 @@ VALID_RELS = {
     # Structural / technical
     'implements', 'supersedes', 'permits', 'prohibits',
     'derives_from', 'achieves', 'cites', 'contradicts',
+    # Technical systems (engineering / PKM / infra docs)
+    'transforms', 'updates', 'contains', 'visualizes', 'underpins', 'simplifies',
+    # People / academia (also produced by the Wikidata resolver, P69)
+    'education',
 }
 
 VALID_TIERS      = {'spine', 'primary', 'secondary', 'anchor', 'insight'}
@@ -63,6 +69,12 @@ VALID_TENSIONS   = {'low', 'medium', 'high', 'climax'}
 VALID_INS_TYPES  = {'finding', 'warning', 'pattern', 'conclusion', 'paradox', 'opportunity'}
 VALID_SEVERITIES = {'low', 'medium', 'high'}
 VALID_TONES      = {'investigative', 'analytical', 'narrative', 'critical', 'celebratory'}
+VALID_FOCUS      = {'wide', 'tight'}
+
+# Relation overuse: warn when one rel carries at least this share of a brief's edges
+# (and the brief has enough edges for the share to mean something).
+REL_DOMINANCE_SHARE = 0.5
+REL_DOMINANCE_MIN_EDGES = 10
 
 
 def _col(code, text):
@@ -181,6 +193,12 @@ def validate(file_path: str) -> tuple[list, list]:
         if beat.get('tension') and beat['tension'] not in VALID_TENSIONS:
             warnings.append(f'story beat "{bid}": unknown tension "{beat["tension"]}"')
 
+        if beat.get('focus') and beat['focus'] not in VALID_FOCUS:
+            warnings.append(
+                f'story beat "{bid}": focus "{beat["focus"]}" is not wide or tight — '
+                f'the camera treats it as neutral framing'
+            )
+
         if not beat.get('narration') or len(beat.get('narration', '')) < 20:
             warnings.append(f'story beat "{bid}": narration is missing or too short')
 
@@ -269,6 +287,20 @@ def validate(file_path: str) -> tuple[list, list]:
             warnings.append(
                 f'Edge density {density:.1f}x ({len(edges)} edges / {len(nodes)} nodes) — '
                 f'aim for ≥2.0; run cross-cluster sweep to find missing connections'
+            )
+
+    # Relation overuse: one rel doing most of the work flattens the graph's meaning
+    if len(edges) >= REL_DOMINANCE_MIN_EDGES:
+        rel_counts = {}
+        for e in edges:
+            rel = e.get('rel') or 'default'
+            rel_counts[rel] = rel_counts.get(rel, 0) + 1
+        top_rel, top_n = max(rel_counts.items(), key=lambda kv: kv[1])
+        share = top_n / len(edges)
+        if share >= REL_DOMINANCE_SHARE:
+            warnings.append(
+                f'rel "{top_rel}" is used on {top_n} of {len(edges)} edges ({share:.0%}) — '
+                f'one relation dominates; re-read those edges and use the most specific rel that fits'
             )
 
     # Temporal chain: beats reference years but no event/milestone nodes

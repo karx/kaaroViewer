@@ -1,0 +1,61 @@
+name: Validate
+
+# Runs on every pull request, whatever branch it targets (including stacked
+# branches such as claude/focused-goldberg-izkdup), and on pushes to master.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Validate library briefs
+        run: |
+          status=0
+          warnings=0
+          for f in library/*.json; do
+            code=0
+            # `|| code=$?` keeps `set -e` from aborting on exit 1 or 2
+            python3 .claude/hooks/validate-library-json.py "$f" || code=$?
+            if [ "$code" -eq 2 ]; then
+              echo "::error file=$f::validator exit 2 (cross-reference errors)"
+              status=1
+            elif [ "$code" -eq 1 ]; then
+              echo "::warning file=$f::validator exit 1 (warnings)"
+              warnings=$((warnings + 1))
+            elif [ "$code" -ne 0 ]; then
+              echo "::error file=$f::validator exited $code"
+              status=1
+            fi
+          done
+          echo "$warnings brief(s) with warnings"
+          exit $status
+
+      - name: Run tests
+        run: pnpm test

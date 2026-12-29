@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fitCamera, labelScale, declutter, pickQid } from './framing.mjs';
+import { fitCamera, labelScale, declutter, pickQid, normalizeFocus, focusDistanceScale } from './framing.mjs';
 
 const FOV = 55, ASPECT = 1.6;
 const tan = Math.tan((FOV * Math.PI) / 360);
@@ -65,5 +65,47 @@ describe('pickQid', () => {
     expect(pickQid([obj('a', { isSprite: true }), obj('hidden', { visible: false }), obj('b')])).toBe('b');
     expect(pickQid([obj('a', { isSprite: true })])).toBe('a');
     expect(pickQid([])).toBe(null);
+  });
+});
+
+describe('story beat focus', () => {
+  const pts = [[-20, -3, 0], [20, 4, 5], [0, 12, -8], [3, -11, 9]];
+  const fit = (focus, extra = {}) => fitCamera(pts, [0, 0, 1], { fov: FOV, aspect: ASPECT, focus, ...extra }).distance;
+
+  it('pulls back for wide and moves in for tight', () => {
+    const base = fit(null);
+    expect(fit('wide')).toBeGreaterThan(base * 1.2);
+    expect(fit('tight')).toBeLessThan(base * 0.8);
+    expect(fit('wide')).toBeGreaterThan(fit('tight'));
+  });
+
+  it('keeps every beat node on screen for wide', () => {
+    const cam = fitCamera(pts, [0, 0, 1], { fov: FOV, aspect: ASPECT, focus: 'wide' });
+    for (const p of pts) for (const v of project(p, cam)) expect(Math.abs(v)).toBeLessThan(1);
+  });
+
+  it.each([0.45, 0.6])('still differs between wide and tight above a panel leaving %f of the height', visible => {
+    const wide = fit('wide', { visible }), tight = fit('tight', { visible }), base = fit(null, { visible });
+    expect(wide).toBeGreaterThan(base);
+    expect(tight).toBeLessThan(base);
+  });
+
+  it('treats missing and unknown focus as the plain fit', () => {
+    const base = fit(null);
+    for (const f of [undefined, '', 'character', 'ecosystem', 'WIDE', 3]) expect(fit(f)).toBe(base);
+    expect(normalizeFocus('wide')).toBe('wide');
+    expect(normalizeFocus('tight')).toBe('tight');
+    expect(normalizeFocus('hardware')).toBe(null);
+    expect(focusDistanceScale(undefined)).toBe(1);
+  });
+
+  it('does not push a tight single-node beat closer than the tight floor', () => {
+    const d = fitCamera([[0, 0, 0]], [0, 0, 1], { fov: FOV, aspect: ASPECT, focus: 'tight' }).distance;
+    expect(d).toBeGreaterThanOrEqual(5);
+    expect(d).toBeLessThan(fitCamera([[0, 0, 0]], [0, 0, 1], { fov: FOV, aspect: ASPECT }).distance);
+  });
+
+  it('leaves a fixed distance alone', () => {
+    expect(fit('wide', { distance: 14 })).toBe(14);
   });
 });

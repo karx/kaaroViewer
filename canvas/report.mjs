@@ -8,7 +8,7 @@
  * Events dispatched:
  *   report:navigate    { qid }           — focus a single node in graph
  *   report:cluster-focus { nodeIds[] }   — frame cluster in graph canvas
- *   report:beat-frame    { nodeIds[] }   — fly camera to beat nodes
+ *   report:beat-frame    { nodeIds[], focus }   — fly camera to beat nodes
  */
 
 import { getEntityStyle } from '../ontology.mjs';
@@ -158,7 +158,7 @@ function _storyArc(doc) {
     const related  = (beat.nodes ?? []).map(id => _pill(id, doc)).join('');
     const allIds   = [beat.node, ...(beat.nodes ?? [])].filter(Boolean);
     const frameBtn = allIds.length
-      ? `<button class="rp-beat-frame-btn" data-beat-nodes="${_e(allIds.join(','))}">◉ FRAME</button>`
+      ? `<button class="rp-beat-frame-btn" data-beat-nodes="${_e(allIds.join(','))}" data-beat-focus="${_e(beat.focus ?? '')}">◉ FRAME</button>`
       : '';
     return `
     <div class="rp-beat rp-tension-${_e(beat.tension ?? 'low')}">
@@ -188,7 +188,7 @@ function _storyArc(doc) {
     return `<div class="rp-bs-block rp-bs-${_e(beat.tension ?? 'low')}"
       title="${_e(beat.title)}"
       data-beat-idx="${i}"
-      ${allIds.length ? `data-beat-nodes="${_e(allIds.join(','))}"` : ''}
+      ${allIds.length ? `data-beat-nodes="${_e(allIds.join(','))}" data-beat-focus="${_e(beat.focus ?? '')}"` : ''}
     ><span class="rp-bs-num">${i + 1}</span></div>`;
   }).join('');
 
@@ -587,7 +587,7 @@ function _bindClicks(root) {
       e.stopPropagation();
       const nodeIds = btn.dataset.beatNodes.split(',').filter(Boolean);
       if (nodeIds.length)
-        document.dispatchEvent(new CustomEvent('report:beat-frame', { detail: { nodeIds } }));
+        document.dispatchEvent(new CustomEvent('report:beat-frame', { detail: { nodeIds, focus: btn.dataset.beatFocus || null } }));
     });
   });
 
@@ -619,7 +619,7 @@ function _bindClicks(root) {
       // Optionally frame those nodes
       const nodeIds = block.dataset.beatNodes?.split(',').filter(Boolean) ?? [];
       if (nodeIds.length)
-        document.dispatchEvent(new CustomEvent('report:beat-frame', { detail: { nodeIds } }));
+        document.dispatchEvent(new CustomEvent('report:beat-frame', { detail: { nodeIds, focus: block.dataset.beatFocus || null } }));
     });
   });
 
