@@ -70,12 +70,12 @@ async function _callLLM(prompt, { temperature = 0.7, maxTokens = 8192 } = {}, _f
   }
 
   console.error('[kaaro/explore] _callLLM → no provider configured. localStorage kv.llm =', localStorage.getItem('kv.llm'));
-  throw new Error(
+  throw Object.assign(new Error(
     'No LLM provider configured. Options:\n' +
     '  • window.kaaro.registerLLM(fn) — inject any async function\n' +
     '  • saveLLMConfig({ provider, apiKey }) — BYOM via settings UI\n' +
     '  • localStorage.gemini_api_key — legacy Gemini key'
-  );
+  ), { code: 'NO_LLM' });
 }
 
 // ── Prompt builder ────────────────────────────────────────────────────────────
@@ -109,8 +109,8 @@ Return ONLY raw JSON (no markdown fences, no extra text). Schema:
   story: [{ id, title, node(id), nodes:[id], narration(80+ words), tension(low|medium|high|climax), focus(wide|tight) }],
   insights: [{ id, title, body(2-4 sent, non-obvious), type(finding|warning|pattern|conclusion|paradox|opportunity), severity(high|medium|low), evidence:[id] }],
   clusters: [{ id, label, color(#hex), nodes:[id], description }],
-  nodes: [{ id(kebab), label, type(person|software|concept|algorithm|milestone|issue|event|organisation|location), tier(spine|primary|secondary|anchor), sentiment(positive|negative|neutral|contested), description(2-3 sent), confidence(0-1), metrics:{}, wikidata(Qid|null) }],
-  edges: [{ from(id), to(id), rel(causes|enables|mitigates|derives_from|supersedes|creates|opposes|association|precedes|features|implements|prohibits), weight(1-5), directed(bool), label? }],
+  nodes: [{ id(kebab), label, type(person|software|concept|algorithm|milestone|issue|event|organization|place|company|platform|solution|metric|law), tier(spine|primary|secondary|anchor), sentiment(positive|negative|neutral|contested), description(2-3 sent), confidence(0-1), metrics:{}, wikidata(Qid|null) }],
+  edges: [{ from(id), to(id), rel(causes|enables|mitigates|derives_from|supersedes|creation|opposes|association|precedes|features|implements|prohibits), weight(1-5), directed(bool), label? }],
   enrichment_targets: [{ node_id, priority(high|medium|low) }],
   layout_hints: [{ node_id, hint(oppose|anchor|timeline_axis|push_peripheral), pair?(id) }]
 }
@@ -201,6 +201,10 @@ export function _extractJSON(raw) {
 
 // ── Post-processing ───────────────────────────────────────────────────────────
 
+// Near-miss names models produce → the ontology's own. Anything unknown renders grey.
+const TYPE_ALIASES = { organisation: 'organization', location: 'place' };
+const REL_ALIASES  = { creates: 'creation', created_by: 'creation', part_of: 'membership', located_in: 'location' };
+
 /**
  * Clean and normalise a raw brief to ensure schema consistency.
  * Does not validate — call validateBrief() for that.
@@ -216,6 +220,7 @@ function _normaliseBrief(brief, seed) {
   for (const node of (brief.nodes ?? [])) {
     node.tier      = TIER_VALUES.includes(node.tier)      ? node.tier      : 'primary';
     node.sentiment = SENTIMENT_VALUES.includes(node.sentiment) ? node.sentiment : 'neutral';
+    node.type      = TYPE_ALIASES[node.type] ?? node.type;
     node.metrics   = node.metrics ?? {};
     node.confidence = typeof node.confidence === 'number' ? node.confidence : 0.5;
   }
@@ -224,6 +229,7 @@ function _normaliseBrief(brief, seed) {
   for (const edge of (brief.edges ?? [])) {
     edge.weight   = typeof edge.weight === 'number' ? Math.min(5, Math.max(1, edge.weight)) : 2;
     edge.directed = edge.directed !== false;
+    edge.rel      = REL_ALIASES[edge.rel] ?? edge.rel;
   }
 
   // Normalise story
@@ -313,6 +319,7 @@ export async function explore(seed, opts = {}) {
     } catch (err) {
       lastError = err;
       log('ERROR', `[explore] attempt ${attempt + 1} failed`, { message: err.message });
+      if (err.code === 'NO_LLM') break;   // retrying can't help
       if (attempt < retries) await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
     }
   }

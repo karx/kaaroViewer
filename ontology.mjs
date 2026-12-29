@@ -228,8 +228,10 @@ export function resolveEntityType(instanceofQids = []) {
   return 'default';
 }
 
+/** Wikidata edges carry a property id (P57); briefs carry the relationship name itself. */
 export function resolveRelType(pid) {
-  return PID_TO_REL[pid] ?? 'default';
+  if (Object.hasOwn(REL_TYPES, pid)) return pid;
+  return Object.hasOwn(PID_TO_REL, pid) ? PID_TO_REL[pid] : 'default';
 }
 
 export function getEntityStyle(type) {

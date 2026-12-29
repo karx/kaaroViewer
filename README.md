@@ -34,10 +34,16 @@ Seed (text / speech / click)
 | `pipeline/completion.mjs` | Stage 4 — story beat completion, edge stubs |
 | `enrichers/` | 7 adapters: wikidata, wikipedia, youtube, reddit, github, npm, hackernews |
 | `canvas/scene.mjs` | Three.js renderer — nodes, edges, camera, tooltip |
+| `canvas/framing.mjs` | Camera fit, label declutter and picking maths |
+| `canvas/legend.mjs` | Relationship colours and filter (Links button) |
 | `canvas/slides.mjs` | Horizontally-scrollable narrative slides overlay |
 | `canvas/report.mjs` | Dashboard report view |
 | `canvas/detail.mjs` | Detail panel — entity data, vault-note branch |
 | `pipeline/sources/vault.mjs` | Vault source — loads personal knowledge garden graph |
+
+## Controls
+
+Press `?` in the viewer for every shortcut. The basics: `L` library, `G` search, `F9` brief, `Tab` next node, `Esc` back out.
 
 ## Entry points
 

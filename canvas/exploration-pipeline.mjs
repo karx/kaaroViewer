@@ -11,12 +11,8 @@ import { runEnrichment } from '../pipeline/enrichment-coordinator.mjs';
 import { runCompletion } from '../pipeline/completion.mjs';
 import { notifyBriefReady } from '../embed.mjs';
 import { graph } from '../pipeline/graph.mjs';
-import { addNodeMesh, setNodeState, updateNodeDegree, clearAllNodes,
-         clearNodeColorOverrides } from './nodes.mjs';
-import { addEdgeLine, syncEdgePositions, clearAllEdges } from './edges.mjs';
-import { placeNode, runForceRelax, setPosition, clearLayout } from './layout.mjs';
-import { clearCrumbs } from './breadcrumb.mjs';
-import { resolveEntityType } from '../ontology.mjs';
+import { resetCanvas } from './reset.mjs';
+import { placeNode, runForceRelax, setPosition } from './layout.mjs';
 import { getActiveBrief, setActiveBrief, getActivePatches, setActivePatches,
          setLastLoadedDocId, setCurrentDocMeta } from './app-state.mjs';
 import { showBrief } from './brief-controller.mjs';
@@ -28,7 +24,7 @@ const _clLabelEl = () => document.getElementById('cl-label');
 const _clProgEl  = () => document.getElementById('cl-progress');
 const _clSeedEl  = () => document.getElementById('cl-seed-echo');
 
-function _showLoader(seed, label = 'exploring…', pct = 5) {
+export function showLoader(seed, label = 'exploring…', pct = 5) {
   const el = _clEl(); if (!el) return;
   el.classList.remove('hidden');
   const lbl = _clLabelEl(); if (lbl) lbl.textContent = label;
@@ -41,7 +37,7 @@ function _updateLoader(label, pct) {
   const prg = _clProgEl();  if (prg) prg.style.width = `${pct}%`;
 }
 
-function _hideLoader() {
+export function hideLoader() {
   const el = _clEl(); if (!el) return;
   el.style.opacity = '0';
   setTimeout(() => {
@@ -57,14 +53,7 @@ function _hideLoader() {
  * Exported so session-manager can call it for restore operations.
  */
 export function loadBriefIntoCanvas(brief) {
-  // Clear existing graph
-  clearAllNodes();
-  clearAllEdges();
-  graph.clear();
-  clearCrumbs();
-  clearLayout();
-  clearNodeColorOverrides();
-  document.dispatchEvent(new CustomEvent('kaaro:overlay-reset'));
+  resetCanvas();
 
   // Place and add all nodes
   const spine = new Set(brief.report_card?.spine ?? []);
@@ -93,10 +82,12 @@ export function loadBriefIntoCanvas(brief) {
   // Add edges
   for (const edge of (brief.edges ?? [])) {
     if (!graph.hasNode(edge.from) || !graph.hasNode(edge.to)) continue;
-    graph.addEdge(edge.from, edge.to, edge.rel ?? 'association', edge.label ?? edge.rel ?? '');
+    graph.addEdge(edge.from, edge.to, edge.rel ?? 'association', edge.label ?? edge.rel ?? '', {
+      weight: edge.weight, directed: edge.directed, temporal: edge.temporal,
+    });
   }
 
-  runForceRelax(180);
+  runForceRelax(180, { instant: true });
 
   // Focus first spine node
   const firstSpine = (brief.report_card?.spine ?? [])[0]
@@ -108,6 +99,12 @@ export function loadBriefIntoCanvas(brief) {
   log('SYSTEM', `[explore] canvas loaded: ${brief.nodes?.length ?? 0} nodes, ${brief.edges?.length ?? 0} edges`);
 }
 
+function _announceFailure(seed, err) {
+  document.dispatchEvent(new CustomEvent('kaaro:explore-failed', {
+    detail: { seed, message: err.message, code: err.code ?? null },
+  }));
+}
+
 // ── Public pipeline functions ─────────────────────────────────────────────────
 
 /**
@@ -115,7 +112,7 @@ export function loadBriefIntoCanvas(brief) {
  */
 export async function runExploration(seed) {
   log('SYSTEM', `[explore] starting full pipeline for: "${seed}"`);
-  _showLoader(seed, 'generating brief…', 5);
+  showLoader(seed, 'generating brief…', 5);
 
   try {
     // Stage 1: LLM brief generation
@@ -151,14 +148,15 @@ export async function runExploration(seed) {
     document.dispatchEvent(new CustomEvent('kaaro:stats-strip-update', { detail: { brief } }));
 
     _updateLoader('done', 100);
-    _hideLoader();
+    hideLoader();
     log('SYSTEM', `[explore] pipeline complete — ${brief.nodes?.length} nodes`);
     notifyBriefReady(brief);
 
   } catch (err) {
     _updateLoader('exploration failed', 100);
-    _hideLoader();
+    hideLoader();
     log('ERROR', `[explore] pipeline failed: ${err.message}`, { message: err.message });
+    _announceFailure(seed, err);
   }
 }
 
@@ -205,5 +203,6 @@ export async function runRethink(deltas) {
     document.dispatchEvent(new CustomEvent('kaaro:fn-bar-update'));
   } catch (err) {
     log('ERROR', `[explore] RETHINK failed: ${err.message}`);
+    _announceFailure(null, err);
   }
 }

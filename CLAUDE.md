@@ -7,7 +7,7 @@ A browser-based knowledge graph explorer. Users type a topic; an LLM pipeline ge
 **No build step.** Open `index.html` in any browser or static server.
 
 ```
-pnpm test        # vitest run — 168 tests, all pass
+pnpm test        # vitest run — 203 tests, all pass
 pnpm test:watch  # watch mode
 ```
 
@@ -112,8 +112,19 @@ When a brief produced by the explore pipeline needs to become a permanent entry,
 | `canvas/paint-orchestrator.mjs` | P-key: sends view to Gemini for image generation |
 | `canvas/paint-context.mjs` | Assembles enriched context (nodes, camera, slide) for painter |
 | `canvas/paint-strategies.mjs` | Swappable render styles: cinematic / documentary / abstract / blueprint |
+| `canvas/reset.mjs` | `resetCanvas()` — the one way to empty the canvas before loading something else |
+| `canvas/framing.mjs` | Pure camera-fit, label-declutter and picking maths (unit-tested, no Three.js) |
+| `canvas/layering.mjs` | Cycle-safe layers for the cause → effect layout (F7) |
+| `canvas/legend.mjs` | Links panel: relationship colours, counts, filter |
+| `canvas/toast.mjs` | `toast(message, { kind, action })` — user-visible feedback; `log()` alone is not enough |
 | `canvas/session-manager.mjs` | Save/restore explorations via IndexedDB |
 | `canvas/eval-modal.mjs` | UGC eval logging → pre-filled GitHub Issue |
+
+### Opening briefs and keyboard rules
+
+- Open library entries through `openLibraryDoc(id)` in `main.mjs`; it replaces the current graph and resets all per-brief state.
+- The shortcut list lives in `#help-dialog` (`index.html`, `?` key). Update it with any change to the `keydown` handler.
+- Shortcuts must ignore Ctrl/Cmd/Alt combinations. Tab walks nodes only while the graph has focus.
 
 ### LLM configuration
 

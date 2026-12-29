@@ -17,6 +17,7 @@
 
 import { graph }           from './graph.mjs';
 import { placeNode }       from '../canvas/layout.mjs';
+import { resetCanvas }     from '../canvas/reset.mjs';
 import { log }             from '../logger.mjs';
 
 // ── Story / report state (accessible by UI) ────────────────────────────────────
@@ -32,7 +33,8 @@ export function getCrossDocEntities(wikidataQid) {
 }
 
 /**
- * Fetch and load a library JSON file into the live graph.
+ * Fetch a library JSON file and make it the live graph, replacing what was there.
+ * Briefs reuse ids (`i1`, `three-js`…), so two must never share one graph.
  * Returns the enriched meta object (includes story, report_card, clusters, insights).
  */
 export async function loadLocalDoc(path) {
@@ -56,6 +58,8 @@ export async function loadLocalDoc(path) {
     report_card = {},
     clusters   = [],
   } = doc;
+
+  resetCanvas();
 
   // ── Auto-derive tour from story beats if no explicit tour is provided ────────
   // Enables F6 narrative mode to follow the authored story arc without requiring
@@ -136,7 +140,19 @@ export async function loadLocalDoc(path) {
     }
   }
 
-  // ── Store enriched meta for UI consumption ──────────────────────────────────
+  const enrichedMeta = registerBrief({ ...doc, tour });
+
+  log('SYSTEM', `doc loaded — graph now ${graph.stats().nodes} nodes, ${graph.stats().edges} edges, analytics derived`);
+  return enrichedMeta;
+}
+
+/**
+ * Flatten a brief ({ meta, nodes, story… }) into the shape the slides, reader and
+ * HUD consume, and remember it so the brief can be closed and reopened.
+ */
+export function registerBrief(brief) {
+  const { meta = {}, nodes = [], edges = [], insights = [], story = [],
+          report_card = {}, clusters = [], tour = [] } = brief;
   const nodeLookup = {};
   for (const n of nodes) nodeLookup[n.id] = n;
   for (const ins of insights) {
@@ -150,8 +166,6 @@ export async function loadLocalDoc(path) {
   const analytics = _deriveAnalytics(nodes, edges, clusters, insights, story);
   const enrichedMeta = { ...meta, story, tour, report_card, clusters, insights, nodes, nodeLookup, analytics };
   _docMeta.set(meta.id, enrichedMeta);
-
-  log('SYSTEM', `doc loaded — graph now ${graph.stats().nodes} nodes, ${graph.stats().edges} edges, analytics derived`);
   return enrichedMeta;
 }
 

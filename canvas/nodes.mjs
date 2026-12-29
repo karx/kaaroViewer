@@ -18,16 +18,21 @@
 import * as THREE from 'three';
 import { getEntityStyle } from '../ontology.mjs';
 import { getScene } from './scene.mjs';
-import { buildNodeGroup, rebuildDataArcs, rebuildLabel, rebuildTagDots } from './node-factory.mjs';
+import { buildNodeGroup, rebuildDataArcs, rebuildLabel, rebuildTagDots,
+         LABEL_W, LABEL_H } from './node-factory.mjs';
+import { labelScale, declutter } from './framing.mjs';
 
 const _meshes = new Map();   // qid → THREE.Group
 const _states = new Map();   // qid → state string
+const _preDim = new Map();   // qid → state to restore when isolation ends
+
+export const isDimmedState = s => s === 'dimmed' || s === 'spine-dim';
 
 // ── State styles ──────────────────────────────────────────────────────────────
 
 const STATE_STYLE = {
   seed:        { emissive: 0.35, opacity: 1.0,  scaleMult: 1.20 },
-  unvisited:   { emissive: 0.06, opacity: 0.42, scaleMult: 1.00 },
+  unvisited:   { emissive: 0.12, opacity: 0.85, scaleMult: 1.00 },
   visited:     { emissive: 0.18, opacity: 1.0,  scaleMult: 1.00 },
   expanded:    { emissive: 0.22, opacity: 1.0,  scaleMult: 1.00 },
   focused:     { emissive: 0.55, opacity: 1.0,  scaleMult: 1.15 },
@@ -55,6 +60,7 @@ export function removeNodeMesh(qid) {
   m.traverse(c => { c.geometry?.dispose(); c.material?.dispose(); });
   _meshes.delete(qid);
   _states.delete(qid);
+  _preDim.delete(qid);
 }
 
 export function clearAllNodes() {
@@ -83,6 +89,14 @@ export function setNodeState(qid, state) {
     core.material.emissiveIntensity = s.emissive;
     core.material.opacity           = s.opacity;
     core.material.transparent       = s.opacity < 1;
+  }
+
+  // Rings, arcs and wireframes fade with the core, or isolation barely reads
+  const fade = isDimmedState(state) ? 0.2 : 1;
+  for (const c of group.children) {
+    if (c === core || c.name === 'label' || !c.material) continue;
+    c.material.userData.base ??= c.material.opacity;
+    c.material.opacity = c.material.userData.base * fade;
   }
 
   // Compose: tier base scale × state scale multiplier
@@ -136,7 +150,7 @@ export function updateNodeDegree(qid, degree) {
   const glow = group.getObjectByName('glow-ring');
   if (!glow) return;
   glow.scale.setScalar(1 + Math.min(degree / 10, 1.8));
-  glow.material.opacity = Math.min(0.20 + degree * 0.018, 0.55);
+  glow.material.opacity = glow.material.userData.base = Math.min(0.20 + degree * 0.018, 0.55);
 }
 
 // ── Cluster / focus isolation ─────────────────────────────────────────────────
@@ -149,6 +163,7 @@ export function dimAllExcept(qids) {
   const keep = new Set(qids);
   for (const [qid, mesh] of _meshes) {
     if (keep.has(qid)) continue;
+    if (!isDimmedState(getNodeState(qid))) _preDim.set(qid, getNodeState(qid));
     // Spine nodes stay partially visible as structural anchors (IA-07)
     const newState = mesh.userData.tier === 'spine' ? 'spine-dim' : 'dimmed';
     setNodeState(qid, newState);
@@ -156,11 +171,64 @@ export function dimAllExcept(qids) {
 }
 
 /**
- * Restore all dimmed nodes to 'visited' state.
+ * Restore all dimmed nodes to the state they had before (keeps pins).
  */
 export function clearDim() {
   for (const [qid, state] of _states) {
-    if (state === 'dimmed' || state === 'spine-dim') setNodeState(qid, 'visited');
+    if (isDimmedState(state)) setNodeState(qid, _preDim.get(qid) ?? 'visited');
+  }
+  _preDim.clear();
+}
+
+// ── Labels: readable size, no pile-ups ────────────────────────────────────────
+
+const _shown = new Set();
+const _v     = new THREE.Vector3();
+let   _frame = 0;
+
+const _TIER_PRIORITY = { spine: 4, primary: 3, secondary: 2, anchor: 1 };
+
+/** Per-frame: size labels for the camera distance and hide the ones that would overlap. */
+export function tickLabels(camera, width, height) {
+  const relayout = _frame++ % 6 === 0;
+  const pxPerUnit = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  const boxes = [];
+
+  for (const [qid, group] of _meshes) {
+    const label = group.getObjectByName('label');
+    if (!label) continue;
+    const state = getNodeState(qid);
+    const tier  = group.userData.tier;
+    const top   = state === 'focused' || state === 'pinned';
+    const dist  = camera.position.distanceTo(group.position);
+    const s     = labelScale(dist, top || tier === 'spine' || tier === 'primary');
+    label.scale.set(LABEL_W * s, LABEL_H * s, 1);
+    label.position.y = -(label.userData.top + (LABEL_H * s) / 2);
+
+    if (relayout && state !== 'dimmed') {
+      _v.copy(group.position);
+      _v.y += label.position.y * group.scale.y;
+      _v.project(camera);
+      if (_v.z < 1 && Math.abs(_v.x) < 1.2 && Math.abs(_v.y) < 1.2) {
+        const px = (pxPerUnit / dist) * s * group.scale.x;
+        boxes.push({
+          id: qid,
+          x: (_v.x * width) / 2, y: (_v.y * height) / 2,
+          w: LABEL_W * px * label.userData.textFraction, h: LABEL_H * px * 0.55,
+          // Bonus for already-visible labels stops them flickering while orbiting
+          priority: (top ? 6 : _TIER_PRIORITY[tier] ?? 2) + (_shown.has(qid) ? 0.5 : 0),
+        });
+      }
+    }
+  }
+  if (!relayout) return;
+  const keep = declutter(boxes);
+  _shown.clear();
+  for (const [qid, group] of _meshes) {
+    const label = group.getObjectByName('label');
+    if (!label) continue;
+    label.visible = keep.has(qid);
+    if (label.visible) _shown.add(qid);
   }
 }
 

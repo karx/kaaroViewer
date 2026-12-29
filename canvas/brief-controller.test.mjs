@@ -16,7 +16,9 @@ vi.mock('./scene-painter.mjs', () => ({
 }));
 vi.mock('./scene.mjs', () => ({ getCamera: vi.fn(() => ({})) }));
 vi.mock('./nodes.mjs', () => ({ clearDim: vi.fn() }));
-vi.mock('../pipeline/local-graph.mjs', () => ({ getDocMeta: vi.fn(() => null) }));
+vi.mock('../pipeline/local-graph.mjs', () => ({ getDocMeta: vi.fn(() => null),
+  registerBrief: vi.fn(b => ({ ...b.meta, ...b })),
+}));
 vi.mock('../logger.mjs', () => ({ log: vi.fn() }));
 vi.mock('./app-state.mjs', () => ({
   getBriefMode:       vi.fn(() => 'slides'),
@@ -86,6 +88,13 @@ describe('brief-controller', () => {
       hideBrief();
       expect(slides.hideSlides).toHaveBeenCalled();
       expect(report.hideReport).toHaveBeenCalled();
+    });
+  });
+
+  describe('generated briefs', () => {
+    it('opens with the title from meta instead of "Untitled"', () => {
+      showBrief({ meta: { id: 'gen', title: 'Generated' }, nodes: [], story: [] });
+      expect(slides.renderSlides.mock.calls.at(-1)[0].title).toBe('Generated');
     });
   });
 

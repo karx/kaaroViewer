@@ -54,13 +54,14 @@ export function mountExploreUI({ container = 'body', onExpand, onRethink } = {})
         id="explore-input"
         type="text"
         class="explore-input"
-        placeholder="entity, QID, lp:player, yt:video, or topic to explore…"
+        placeholder="Search or explore a topic…"
+        title="Also accepts Wikidata ids (Q42), lp:player, yt:video, r/subreddit topic"
         autocomplete="off"
         spellcheck="false"
         aria-label="Entity lookup or topic exploration — tries Wikidata first, falls back to LLM"
       >
       <button id="explore-submit" class="explore-submit" aria-label="Submit — Wikidata first, LLM fallback">
-        ▶ GO
+        GO
       </button>
     </div>
 
@@ -104,7 +105,7 @@ export function mountExploreUI({ container = 'body', onExpand, onRethink } = {})
 
   // ── Hotkey G — focus explore input ──────────────────────────────────────
   document.addEventListener('keydown', e => {
-    if (e.key === 'g' || e.key === 'G') {
+    if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // Only when no other input is focused
       const active = document.activeElement;
       if (active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA') return;

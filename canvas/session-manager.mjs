@@ -7,6 +7,7 @@
  */
 
 import { log }                             from '../logger.mjs';
+import { toast }                           from './toast.mjs';
 import { saveSession, listSessions, loadSession, deleteSession } from '../pipeline/sessions.mjs';
 import { getActiveBrief, getActivePatches, setActiveBrief, setActivePatches,
          setLastLoadedDocId, setCurrentDocMeta }                 from './app-state.mjs';
@@ -121,7 +122,7 @@ async function _restoreSession(id) {
     graph.addNode(n.qid, { ...n, _state: 'visited' });
   }
   for (const e of session.edges ?? []) {
-    graph.addEdge(e.from, e.to, e.pid, e.relLabel);
+    graph.addEdge(e.from, e.to, e.pid, e.relLabel, e);
   }
 
   const cam  = getCamera();
@@ -170,9 +171,12 @@ export function initSessionManager(opts = {}) {
   if (opts.onRestoreComplete) _onRestoreComplete = opts.onRestoreComplete;
 
   document.getElementById('save-btn')?.addEventListener('click', async () => {
-    const name = prompt('Name this exploration:') || undefined;
+    const answer = prompt('Name this exploration:');
+    if (answer === null) return;   // cancelled
+    const name = answer || undefined;
     const session = await _snapshotSession(name);
     log('SYSTEM', `session saved: ${session.name}`, { id: session.id });
+    toast(`Saved “${session.name}”. Find it under More → Saved explorations.`);
     _renderSessionsDrawer();
   });
 
