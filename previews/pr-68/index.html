@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>kaaroViewer — Knowledge Graph Explorer</title>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three":         "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/",
+      "jszip":         "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="shell">
+
+    <!-- ── Top bar: breadcrumb ─────────────────────────────────────────── -->
+    <div class="top-bar" role="banner">
+      <nav id="breadcrumb" class="breadcrumb" role="navigation" aria-label="Exploration history" aria-live="polite">
+        <span class="bc-empty" aria-label="No entity selected — explore something">explore something…</span>
+      </nav>
+      <button class="log-toggle" id="log-toggle" aria-label="Toggle debug log" aria-expanded="false" aria-controls="log-bar">◎</button>
+    </div>
+
+    <!-- ── Middle: canvas + report + detail panel ────────────────────── -->
+    <main class="middle" id="main-content">
+
+      <div class="canvas-wrap" id="theScene" role="application" aria-label="3D knowledge graph canvas — use mouse to navigate, click nodes to inspect">
+
+        <!-- ── Zero state: shown until the first entity loads ─────────────── -->
+        <div id="zero-state" class="zero-state" role="region" aria-label="kaaroViewer start screen">
+          <div class="zs-grid" aria-hidden="true"></div>
+
+          <!-- Boot ritual — shown briefly before the explore UI -->
+          <div id="zs-boot" class="zs-boot" aria-hidden="true">
+            <div class="zs-boot-line zs-bl-0">kaaroViewer  3.0.0</div>
+            <div class="zs-boot-line zs-bl-1">────────────────────────────────</div>
+            <div class="zs-boot-line zs-bl-2">&gt; ontology       <span class="zs-bl-ok">[OK]</span></div>
+            <div class="zs-boot-line zs-bl-3">&gt; canvas         <span class="zs-bl-ok">[OK]</span></div>
+            <div class="zs-boot-line zs-bl-4">&gt; knowledge bus  <span class="zs-bl-ok">[OK]</span></div>
+            <div class="zs-boot-line zs-bl-5">────────────────────────────────</div>
+            <div class="zs-boot-line zs-bl-6">READY <span class="zs-bl-cursor">█</span></div>
+          </div>
+
+          <div class="zs-body zs-body-hidden">
+            <div class="zs-brand">
+              <span class="zs-mark" aria-hidden="true">◆</span>
+              <span class="zs-wordmark">kaaroViewer</span>
+            </div>
+            <p class="zs-tagline">knowledge graph explorer</p>
+            <div class="zs-input-wrap">
+              <span class="zs-prompt" aria-hidden="true">explore</span>
+              <input id="zs-input" class="zs-input" type="text"
+                     placeholder="a topic, entity, or idea…"
+                     autocomplete="off" spellcheck="false"
+                     aria-label="Type a topic to explore">
+              <button id="zs-submit" class="zs-submit" aria-label="Start exploration">▶</button>
+            </div>
+            <div class="zs-seeds" role="group" aria-label="Ready-made briefs">
+              <span class="zs-seeds-lbl">Open a ready-made brief</span>
+              <button class="zs-seed" data-lib="gig-worker-projects">Gig economy India</button>
+              <button class="zs-seed" data-lib="minecraft-redstone-computation">Minecraft redstone</button>
+              <button class="zs-seed" data-lib="aoe-2-redbull-april-2026">Age of Empires II</button>
+              <button class="zs-seed" data-lib="what-are-agents-teaching-us">AI agents</button>
+            </div>
+            <button id="zs-library" class="zs-hint">Browse the whole library <em>L</em></button>
+          </div>
+        </div>
+
+        <!-- ── Canvas loader: shown while LLM pipeline is running ─────────── -->
+        <div id="canvas-loader" class="canvas-loader hidden" role="status" aria-live="polite">
+          <div class="cl-inner">
+            <div class="cl-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span id="cl-label" class="cl-label">exploring…</span>
+            <div class="cl-progress-track" aria-hidden="true">
+              <div id="cl-progress" class="cl-progress-fill"></div>
+            </div>
+            <span id="cl-seed-echo" class="cl-seed-echo"></span>
+          </div>
+        </div>
+
+        <!-- Cluster isolation pills overlay (C-03 / IA-06) -->
+        <div id="cluster-pills" class="cluster-pills hidden" role="toolbar" aria-label="Cluster isolation — press 1–6 or click to isolate a cluster"></div>
+        <!-- Sentiment / tier overlay toggle buttons (C-06) -->
+        <div class="canvas-overlays" role="group" aria-label="Visual overlay modes">
+          <button id="overlay-sent-btn" class="overlay-btn" aria-label="Toggle sentiment colour mode (S key)" aria-pressed="false" title="Colour nodes by sentiment (S)">Sentiment</button>
+          <button id="overlay-tier-btn" class="overlay-btn" aria-label="Toggle tier size mode (T key)" aria-pressed="false" title="Colour nodes by tier (T)">Tier</button>
+          <button id="legend-btn" class="overlay-btn" aria-expanded="false" aria-controls="legend-panel" title="What the line colours mean — click a type to hide it" hidden>Links</button>
+          <div id="legend-panel" class="legend-panel" role="group" aria-label="Relationship types" hidden></div>
+        </div>
+        <!-- Key stats strip (C-12) -->
+        <div id="stats-strip" class="stats-strip hidden" role="status" aria-label="Document key statistics" aria-live="polite"></div>
+      </div>
+
+      <!-- Report view (F9) -->
+      <div id="report-wrap" class="report-wrap" role="complementary" aria-label="Intelligence brief report">
+        <div id="report-inner" class="report-inner" tabindex="-1"></div>
+      </div>
+
+      <!-- Detail panel -->
+      <aside class="detail-panel" id="detail-panel" role="complementary" aria-label="Entity detail panel" aria-live="polite"></aside>
+      <!-- Mobile bottom-sheet backdrop -->
+      <div id="detail-backdrop" class="detail-backdrop" aria-hidden="true"></div>
+
+    </main>
+
+    <!-- ── Action bar ────────────────────────────────────────────────────
+         Search (mounted by canvas/explore-ui.mjs), the four primary actions,
+         and a "More" menu for everything else. -->
+    <div class="input-bar hud-bar" role="toolbar" aria-label="Actions">
+      <div id="explore-slot" class="explore-slot"></div>
+      <button id="library-btn"   title="Open the library (L)" aria-haspopup="dialog">Library <kbd>L</kbd></button>
+      <button id="report-btn"    title="Show or hide the brief (F9)" aria-expanded="false">Brief <kbd>F9</kbd></button>
+      <button id="paint-hud-btn" title="Paint scene (P = paint, Shift+P = cycle strategy)">◆ PAINT</button>
+      <button id="cam-lock-btn"  aria-pressed="false" title="Lock/unlock automatic camera movement (C)">○ CAM</button>
+      <button id="more-btn"      aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">More ▴</button>
+
+      <div id="more-menu" class="more-menu" role="group" aria-label="More actions" hidden>
+        <div class="mm-hdr">View</div>
+        <button id="tour-btn">Guided tour <kbd>F6</kbd></button>
+        <button id="causal-btn">Cause → effect layout <kbd>F7</kbd></button>
+        <div class="mm-hdr">Keep</div>
+        <button id="save-btn">Save exploration <kbd>F2</kbd></button>
+        <button id="sessions-btn">Saved explorations <kbd>F8</kbd></button>
+        <button id="png-btn">Download image <kbd>F10</kbd></button>
+        <button id="bundle-btn">Download asset bundle</button>
+        <div class="mm-hdr">Search sources</div>
+        <div id="source-toggles" class="source-toggles" role="group" aria-label="Data sources"></div>
+        <div class="mm-hdr">Setup</div>
+        <button id="settings-btn" aria-haspopup="dialog">Connect a model</button>
+        <button id="voice-btn">Voice input <kbd>F1</kbd></button>
+        <button id="help-btn">Keyboard shortcuts <kbd>?</kbd></button>
+      </div>
+    </div>
+
+    <!-- ── Function key hints ────────────────────────────────────────── -->
+    <div class="fnkey-bar" id="fnkey-bar" role="status" aria-label="Available keyboard shortcuts" aria-live="polite">
+    </div>
+
+  </div>
+
+  <!-- ── Keyboard shortcuts ──────────────────────────────────────────── -->
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="help-hdr"><span id="help-title">Keyboard shortcuts</span>
+      <form method="dialog"><button aria-label="Close shortcuts">✕</button></form></div>
+    <div class="help-grid">
+      <section><h3>Move</h3><dl>
+        <dt>Drag / scroll</dt><dd>Orbit / zoom</dd>
+        <dt>Right-drag</dt><dd>Pan</dd>
+        <dt>C</dt><dd>Stop the camera moving by itself</dd>
+        <dt>1 – 6</dt><dd>Isolate a cluster</dd>
+        <dt>F7</dt><dd>Cause → effect layout</dd></dl></section>
+      <section><h3>Nodes</h3><dl>
+        <dt>Click</dt><dd>Details</dd>
+        <dt>Tab or ]</dt><dd>Next node (Shift+Tab or [ for previous)</dd>
+        <dt>N</dt><dd>Next neighbour</dd>
+        <dt>F</dt><dd>Show only its neighbourhood</dd>
+        <dt>X</dt><dd>Pin</dd>
+        <dt>E or double-click</dt><dd>Add Wikidata neighbours</dd>
+        <dt>Esc</dt><dd>Back out: close, deselect, leave the graph</dd></dl></section>
+      <section><h3>Read</h3><dl>
+        <dt>L</dt><dd>Library</dd>
+        <dt>F9</dt><dd>Brief on or off</dd>
+        <dt>← →</dt><dd>Previous / next slide</dd>
+        <dt>F6</dt><dd>Guided tour</dd>
+        <dt>S / T</dt><dd>Colour by sentiment / tier</dd></dl></section>
+      <section><h3>Make</h3><dl>
+        <dt>G</dt><dd>Search or explore a topic</dd>
+        <dt>P</dt><dd>Paint this view (Shift+P changes style)</dd>
+        <dt>F2 / F8</dt><dd>Save / open saved explorations</dd>
+        <dt>F10</dt><dd>Download image</dd></dl></section>
+    </div>
+  </dialog>
+
+  <!-- ── Library drawer ──────────────────────────────────────────────── -->
+  <div id="library-wrap" class="library-wrap" role="dialog" aria-modal="true" aria-label="Local document library" aria-hidden="true">
+    <div class="library-header">
+      <span id="library-title">◆ LOCAL LIBRARY</span>
+      <button id="library-close" aria-label="Close library">✕</button>
+    </div>
+    <div id="library-drawer" class="library-drawer" role="list" aria-labelledby="library-title"></div>
+  </div>
+
+  <!-- ── Sessions drawer (overlay) ───────────────────────────────────── -->
+  <div id="sessions-wrap" class="sessions-wrap" role="dialog" aria-modal="true" aria-label="Saved exploration sessions" aria-hidden="true">
+    <div class="sessions-header">
+      <span id="sessions-title">Saved Explorations</span>
+      <button id="sessions-close" aria-label="Close sessions panel">✕</button>
+    </div>
+    <div id="sessions-drawer" class="sessions-drawer" role="list" aria-labelledby="sessions-title"></div>
+  </div>
+
+  <!-- ── Settings drawer ────────────────────────────────────────────── -->
+  <div id="settings-wrap" class="settings-wrap" role="dialog" aria-modal="true"
+       aria-label="Model settings" aria-hidden="true">
+  </div>
+
+  <!-- ── Debug log (hidden by default) ───────────────────────────────── -->
+  <div id="log-bar" class="log-bar hidden" role="log" aria-label="Debug log" aria-live="off">
+    <div id="logger" class="log-inner"></div>
+  </div>
+
+  <script type="module" src="./main.mjs"></script>
+  <script>
+    // Sessions close button
+    document.getElementById('sessions-close')?.addEventListener('click', () => {
+      const wrap = document.getElementById('sessions-wrap');
+      wrap?.classList.remove('open');
+      wrap?.setAttribute('aria-hidden', 'true');
+    });
+    // Log toggle
+    document.getElementById('log-toggle')?.addEventListener('click', function() {
+      const bar  = document.getElementById('log-bar');
+      const open = bar?.classList.toggle('hidden') === false;
+      this.setAttribute('aria-expanded', String(open));
+    });
+    // Sync aria-hidden on drawers
+    const _libWrap  = document.getElementById('library-wrap');
+    const _sessWrap = document.getElementById('sessions-wrap');
+    new MutationObserver(ms => ms.forEach(m => {
+      if (m.type === 'attributes' && m.attributeName === 'class') {
+        const el   = m.target;
+        const open = el.classList.contains('open');
+        el.setAttribute('aria-hidden', String(!open));
+        if (open) el.querySelector('button, [tabindex]')?.focus();
+      }
+    })).observe(_libWrap,  { attributes: true });
+    new MutationObserver(ms => ms.forEach(m => {
+      if (m.type === 'attributes' && m.attributeName === 'class') {
+        const el   = m.target;
+        const open = el.classList.contains('open');
+        el.setAttribute('aria-hidden', String(!open));
+      }
+    })).observe(_sessWrap, { attributes: true });
+  </script>
+</body>
+</html>
